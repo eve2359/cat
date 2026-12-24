@@ -76,8 +76,6 @@ shasum -a 256 ~/Downloads/EvE-Mac.zip
 - **拨云朵**　用指针轻扫空中的 HAPPY BIRTHDAY，云朵会散开，移开后又聚拢。
 - **收起派对**　再点一次 🎂 就能回到日常模式。
 
-![生日派对](./party.gif)
-
 <details>
 <summary>动作预览</summary>
 
@@ -89,6 +87,7 @@ shasum -a 256 ~/Downloads/EvE-Mac.zip
 
 ![悬停和按住时的指针](./docs/grab.png)
 
+![生日派对](./party.gif)
 </details>
 
 <details>
