@@ -53,26 +53,21 @@ static void restPose(double n,double tuck,double curve,double lift,double curlLi
    int r=pass?9:12;
    oval(u,v,r,r,!pass?ink:i>=11?cream:p?darkCoat:fur);
   }
-  pad(x,188);
  }
- // Tapered bib and a knot with two independently drawn ribbon ends.
- int ax=lround(113-2*n-tuck/3),ay=lround(125+8*n);
- for(int r=ay-11;r<ay;r++)for(int i=-15;i<=15;i+=3)block(ax+i,r,cream);
- for(int j=0;j<10;j++){
-  int w=10-j+(j<3?0:j%2);
-  if(ay+j*3>185)break;
-  for(int i=-w;i<=w;i++)block(ax+3*i,ay+3*j,abs(i)==w?pink:cream);
+ // Preserve the seated sprite's fur, collar and knot as a single layer.
+ // As the chin settles, the ruff folds behind the paws, never across the flank.
+ int under=lround(5*fold*fold);
+ for(int row=119;row<=165;row++){
+  int y=row+hy-under;
+  if(y>186)break;
+  int l=row<130?87:row<150?79:row<154?94:row<160?99:105;
+  int r=row<130?134:row<150?144:row<154?137:row<160?130:123;
+  int offset=hx-lround(fold*(row-119)*.20);
+  part(0,2,l,row,r,row+1,offset,hy-under);
  }
- for(int i=-7;i<7;i++){
-  block(ax+3*i,ay-3,ink);block(ax+3*i,ay,0x852337);block(ax+3*i,ay+3,ink);
- }
- for(int p=-1;p<=1;p+=2)for(int j=1;j<=5;j++){
-  int xx=ax+p*(j<3?3:6)-n*j/4;
-  for(int i=-1;i<=1;i++)block(xx+i*3,ay+j*3,abs(i)==1?0x451826:0x982d48);
- }
- oval(ax,ay+1,5,5,ink);oval(ax,ay+1,3,3,0xe6a749);block(ax-1,ay-2,0xffdc85);
  part(0,2,48,0,171,116,hx,hy);
- part(0,2,71,116,171,120,hx,hy);
+ for(int p=0;p<2;p++)pad(lround(104+19*fold+(18+9*fold)*p-tuck/3),188);
+ part(0,2,71,116,171,121,hx,hy);
 }
 
 static void resting(int k,int lift,int curlLift){
