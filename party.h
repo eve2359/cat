@@ -21,7 +21,12 @@ static void glint(int x,int y,int r,int c){
  pix(x-1,y-r,2,2*r,c);pix(x-r,y-1,2*r,2,c);pix(x-2,y-2,4,4,ivory);
  if(r>6)pix(x-1,y-2,2,4,0xffffff);
 }
+static const double reactionHold=.52;
+static const double laughStart=6.04;
+static const double followDelay=.52+(6.04-4.57);
 #include "reactions.h"
+#include "accents.h"
+#include "wish.h"
 static void launcher(int sign,double t){
  double a=t-(sign>0?.04:.13);
  if(a<=0)return;
@@ -61,8 +66,14 @@ static void drawEve(double t){
  memset(stage,0,sizeof stage);
  tailPhase=breathLevel(t,3);
  {
-  double up=ease((t-5.56)/.43)*(1-ease((t-7.62)/.48));
-  seatedHead(lround(-7*up+3*ease((t-3.65)/.18)*(1-ease((t-4.68)/.28))),lround(4*up),(t>4.43&&t<4.55)?2:0);
+  double beat=t-followDelay;
+  double up=ease((beat-5.84)/.36)*(1-ease((beat-7.72)/.45));
+  double caught=ease((beat-5.57)/.15)*(1-ease((beat-6.03)/.27));
+  headY=lround(-7*up+3*ease((t-3.65)/.18)*(1-ease((t-4.68)/.28)));
+  headX=lround(4*up-5*caught);headLeft=NO;
+  blinkFrame=((t>4.43&&t<4.55)||(beat>5.61&&beat<5.76))?2:0;
+  lookAt(caught>.35?14:20);
+  headX=headY=blinkFrame=0;
   if(t>=3.76&&t<5.23){
    static Reach a[]={{105,185,95,163,0},{116,171,97,162,0},{133,157,100,164,0},{150,137,110,160,0},{159,130,116,157,0},{166,129,120,154,0},{169,136,122,156,0},{170,155,123,163,0},{170,177,126,172,0}};
    double n=t<4.20?5*ease((t-3.76)/.44):t<4.42?5+3*ease((t-4.2)/.22):t<4.68?8:8*(1-ease((t-4.68)/.55));
@@ -112,6 +123,7 @@ static void drawGolden(double t){
  Landing k=contact(w);
  double twitch=u>=0&&u<.55?sin(22*u)*exp(-4*u):0;
  double jump=flinch(t);
+ double left=glance(t),up=admire(t);
  int breath=breathLevel(t,3.6);
  for(int y=0;y<=442;y++)for(int x=484;x<796;x++){
   double xx=x-515,yy=y-228+fall+jump;
@@ -144,9 +156,10 @@ static void drawGolden(double t){
   int ix=lround(xx),iy=lround(yy);if(ix<0||ix>=250||iy<0||iy>=250)continue;
   Pixel p=kit[iy][ix];
   if(p.a<100)continue;
-  if(u>0&&u<.46&&iy>=74&&iy<=94&&(abs(ix-64)<12||abs(ix-105)<12)){
+  if(left>0||up>0)p=goldenEye(p,ix,iy,left,up);
+  if(u>0&&u<.46+reactionHold&&iy>=74&&iy<=94&&(abs(ix-64)<12||abs(ix-105)<12)){
    int ex=ix<85?64:105,r=(ix-ex)*(ix-ex)+(iy-84)*(iy-84);
-   double open=1-ease((u-.20)/.26);
+   double open=1-ease((u-.20-reactionHold)/.26);
    if(abs(iy-84)>9*open){partyPixels[y][x]=p;continue;}
    if(r<=91)p=r>65?(Pixel){58,36,28,255}:r>26?(Pixel){149,177,113,255}:(Pixel){43,33,28,255};
    if(abs(ix-ex+3)<2&&abs(iy-81)<2)p=(Pixel){255,248,218,255};
@@ -182,6 +195,7 @@ static void gateau(double t){
   }
   for(int i=0;i<5;i++)pix(194+i*12,y+round(36*h),4,2,i%2?wine:rose);
  }
+ candles(t,y,pointerPos);
  for(int j=0;j<16;j++){
   double f=(a-.06-1.15*noiseAt(41+j))/(.35+.54*noiseAt(63+j));
   if(f<=0||f>=1)continue;
@@ -227,7 +241,8 @@ static void partyHat(double t){
    disk(x-12+4*i,y+h[i]-1-pass/2,r-pass,pass==0?0x854836:pass==1?0xe8b384:0xffedcc);
   }
   for(int i=0;i<7;i++)pix(x-13+i*4,y-7+i+(i%2),3,2,0xfff7df);
-  int cx=x+6+tilt,cy=y-26;
+  double lag=sway(t,3.60,5.8)+sway(t,4.46,-7.2)+sway(t,4.74,4.2);
+  int cx=x+6+tilt+lround(lag),cy=y-26+lround(.42*fabs(lag));
   const char *puff[]={
    "...ss.ss....",
    "..shhshhs...",
@@ -267,10 +282,9 @@ static void celebrate(double t){
   else pix(x,y,2+fabs(4*cos(i+8*a)),2+fabs(5*sin(i+8*a)),col);
  }
 }
-#include "wish.h"
 static NSBitmapImageRep *scene(double t){
  memset(partyPixels,0,sizeof partyPixels);
- launcher(1,t);launcher(-1,t);gateau(t);buzzer(t);drawEve(t);celebrate(t);drawGolden(t);partyHat(t);wish(t);sky(t);surprised(t);giggle(t);
+ launcher(1,t);launcher(-1,t);gateau(t);buzzer(t);drawEve(t);celebrate(t);drawGolden(t);partyHat(t);wisps(t-followDelay);wish(t-followDelay);sky(t-followDelay);surprised(t);giggle(t);
  NSBitmapImageRep *r=[[NSBitmapImageRep alloc]initWithBitmapDataPlanes:NULL pixelsWide:PW pixelsHigh:PH bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:PW*4 bitsPerPixel:32];
  memcpy(r.bitmapData,partyPixels,sizeof partyPixels);r.size=NSMakeSize(PW/2,PH/2);return r;
 }

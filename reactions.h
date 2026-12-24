@@ -12,8 +12,8 @@ static void twinkle(double t,int id,double x,double y,double duration,double siz
  glint(round(x+6*noiseAt(id+1)-3),round(y-6*f),r,colors[(int)(4*noiseAt(id+2))]);
 }
 static void sky(double t){
- if(t<5.8)return;
- int slot=(int)((t-5.8)*5);
+ if(t<6.4)return;
+ int slot=(int)((t-6.4)*5);
  for(int j=MAX(0,slot-5);j<=slot;j++){
   int id=800+13*j;
   double x,y;
@@ -23,13 +23,13 @@ static void sky(double t){
    case 2:x=395+25*noiseAt(id);y=14+28*noiseAt(id+1);break;
    default:x=155+130*noiseAt(id);y=57+20*noiseAt(id+1);break;
   }
-  twinkle(t-5.8-j*.2,id+3,x,y,.36+.49*noiseAt(id+6),3+4*noiseAt(id+7));
+  twinkle(t-6.4-j*.2,id+3,x,y,.36+.49*noiseAt(id+6),3+4*noiseAt(id+7));
  }
 }
 // Soft fur tufts around a tilted exclamation mark.
 static void surprised(double t){
- double u=t-4.46;if(u<=0||u>=.94)return;
- double scale=ease(u/.11)*(1-ease((u-.70)/.24))*(1+.16*sin(M_PI*unit((u-.11)/.17)));
+ double u=t-4.46;if(u<=0||u>=.94+reactionHold)return;
+ double scale=ease(u/.11)*(1-ease((u-.70-reactionHold)/.24))*(1+.16*sin(M_PI*unit((u-.11)/.17)));
  if(scale<.1)return;
  int x=364+round(3*sin(38*u)*exp(-5*u)),y=144-round(5*scale);
  for(int pass=0;pass<4;pass++)for(int j=0;j<19;j++){
@@ -58,8 +58,8 @@ static void surprised(double t){
 }
 enum { expression=0 };
 static void giggle(double t){
- double u=t-4.57;if(u<=0||u>=1.13)return;
- double z=ease(u/.19)*(1-ease((u-.90)/.23))*(1+.09*sin(M_PI*unit((u-.19)/.21)));
+ double u=t-laughStart;if(u<=0||u>=1.14+reactionHold)return;
+ double z=ease(u/.19)*(1-ease((u-1.00-reactionHold)/.14))*(1+.09*sin(M_PI*unit((u-.19)/.21)));
  if(z<.08)return;
  int x=42,y=104-lround(2*sin(u*5));
  // Draw the tail and the rounded bubble on the same grid.

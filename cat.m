@@ -42,8 +42,8 @@ static int breathLevel(double elapsed,double period){
  double t=MAX(0.,now()-partyStart);
  NSPoint local=[guest convertPointFromScreen:NSEvent.mouseLocation];
  pointerPos=NSMakePoint(local.x,PH/2-local.y);
- BOOL active=shifting||NSPointInRect(pointerPos,NSMakeRect(0,-10,440,160));
- NSInteger frame=(t<8.1||active)?floor(t*30): -2-(NSInteger)floor(t*8);
+ BOOL active=shifting||NSPointInRect(pointerPos,NSMakeRect(0,-10,440,205));
+ NSInteger frame=(t<8.2+followDelay||active)?floor(t*30): -2-(NSInteger)floor(t*8);
  if(lastFrame==frame)return;
  lastFrame=frame;
  NSBitmapImageRep *rep=scene(t);
@@ -55,7 +55,7 @@ static int breathLevel(double elapsed,double period){
  if(together){
   [actions close];savedPos=pos;pending=braking=preview=NO;speed=0;
   [self change:Idle];view.hidden=YES;zzz.hidden=YES;
-  seed=arc4random();resetWish();partyStart=now();lastFrame=-1;
+  seed=arc4random();resetWish();resetFlames();partyStart=now();lastFrame=-1;
   [self placeGuest];[self partyTick];[guest orderFrontRegardless];
  }else{
   [guest orderOut:nil];partyView.image=nil;view.hidden=NO;

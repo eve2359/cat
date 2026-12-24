@@ -32,8 +32,9 @@ static void mist(int x,int y,int r,int c){
   for(int i=MAX(0,x-width);i<=MIN(PW-1,x+width);i++)partyPixels[y+j][i]=p;
  }
 }
+static const double angles[]={-1.32000,-1.02232,-0.78348,-0.57732,-0.38974,-0.12990,0.04094,0.21274,0.38975,0.57732,0.78348,1.02232,1.32000};
 static void wish(double t){
- if(t<5.04)return;
+ if(t<5.66)return;
  static BOOL mask[13][9][7],ready;
  if(!ready){
   for(int n=0;n<13;n++)for(int i=0;i<10;i++){
@@ -51,10 +52,10 @@ static void wish(double t){
   for(int j=0;j<9;j++)for(int i=0;i<7;i++){
    if(!mask[n][j][i])continue;
    int hash=(i*47+j*79+n*43+i*j*11)%101;
-   double a=(t-5.04-n*.037-hash*.0018)/.56;if(a<=0)continue;
+   double a=(t-5.66-n*.037-hash*.0018)/.56;if(a<=0)continue;
    double f=1-ease(a);
    // Equal arc-length spacing with extra space between words.
-   static const double angles[]={-1.32000,-1.02232,-0.78348,-0.57732,-0.38974,-0.12990,0.04094,0.21274,0.38975,0.57732,0.78348,1.02232,1.32000};
+
    double a0=angles[n],theta=.82*atan2(78*sin(a0),181*cos(a0))+.025*sin(t*1.7+n);
    double dx=(i-3)*2.85,dy=(j-4)*3.28;
    int x=round(218.5+181*sin(a0)+dx*cos(theta)-dy*sin(theta));
@@ -78,5 +79,23 @@ static void wish(double t){
    if(pass==3)mist(cx-1,cy-2,MAX(1,radius-2),0xffffff);
    if(pass==4&&hash%4==0)mist(cx-2,cy-3,radius/2,0xffffff);
   }
+ }
+}
+// One small wisp at a time, detaching from a different letter on each pass.
+static void wisps(double t){
+ if(t<6.43)return;
+ int cycle=(int)((t-6.43)/2.05),id=1200+cycle*9;
+ double u=(t-6.43-cycle*2.05-.34*noiseAt(id))/1.52;
+ if(u<=0||u>=1)return;
+ int n=(int)(noiseAt(id+1)*6);
+ static const int source[]={1,3,4,9,10,11};
+ n=source[n];
+ double a=angles[n];
+ double x=220+181*sin(a)+(n<6?-1:1)*(10+21*u)+3*sin(5*u);
+ double y=102-78*cos(a)-12-26*u;
+ double size=sin(M_PI*pow(u,.74));
+ for(int pass=0;pass<2;pass++)for(int k=-1;k<=1;k++){
+  int r=lround((k==0?8:5)*size)-pass;
+  if(r>0)mist(round(2*x+8*k*size),round(2*y+abs(k)*3-2*pass),r,pass?0xfffcf5:0xd9d5f3);
  }
 }
