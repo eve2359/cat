@@ -1,4 +1,5 @@
 #import "sprites.h"
+#include "thumbs.h"
 @interface SharpView:NSImageView
 @end
 @implementation SharpView
@@ -13,31 +14,123 @@
 @end
 typedef struct {int frame,ms;} Step;
 #include "times.h"
-typedef enum {Idle,Running,Stopping,Settling,Asleep,Waking} Mode;
+typedef enum {Idle,Running,Stopping,Settling,Asleep,Waking,Showcase} Mode;
 static double now(void){return NSProcessInfo.processInfo.systemUptime;}
 static CGFloat limit(CGFloat a,CGFloat l,CGFloat h){return MAX(l,MIN(a,h));}
+static int breathLevel(double elapsed,double period){
+ double phase=fmod(MAX(0,elapsed)/period,1.);
+ double f=phase<.4?phase/.4:MAX(0.,(.94-phase)/.54);
+ return (int)lround(2-2*cos(f*M_PI));
+}
+#include "party.h"
 @interface Kitty : NSObject <NSApplicationDelegate> {
-  NSButton *toggle; NSWindow *win; NSImageView *view; NSTextField *zzz; NSStatusItem *status; NSMenuItem *pauseItem;
+  NSButton *cake,*toggle,*pawButton; NSWindow *guest; BOOL together; double partyStart; NSInteger lastFrame; SharpView *partyView; NSPoint savedPos; NSWindow *win; NSImageView *view; NSTextField *zzz; NSStatusItem *status; NSMenuItem *pauseItem; NSPopover *actions; NSInteger choice;
  NSImage *frames[FrameCount][2]; NSPoint pos,prev; int dir,side; Mode state;
- NSImage *tracked; int lastKey; double aimX,aimY,runSince,yaw,pitch,gazeX,gazeY,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
+ NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; double speed, stride,aimX,aimY,yaw,pitch,gazeX,gazeY,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
 }
 @end
 @implementation Kitty
--(void)change:(Mode)m {state=m;start=now();runSince=0;if(m==Idle){idleTime=start;preview=NO;}}
+-(void)change:(Mode)m {state=m;start=now();if(m==Idle){idleTime=start;preview=NO;}}
+-(void)placeGuest {
+ NSRect f=(win.screen?:NSScreen.mainScreen).visibleFrame;
+ NSPoint origin=NSMakePoint(round(limit(savedPos.x-110,NSMinX(f),NSMaxX(f)-440)),round(limit(savedPos.y-96,NSMinY(f),NSMaxY(f)-260)));
+ pos=NSMakePoint(origin.x+110,origin.y+96);
+ [win setFrameOrigin:NSMakePoint(pos.x-63,pos.y-87)];
+ [guest setFrameOrigin:origin];
+}
+-(void)partyTick {
+ double t=MAX(0.,now()-partyStart);
+ NSPoint local=[guest convertPointFromScreen:NSEvent.mouseLocation];
+ pointerPos=NSMakePoint(local.x,PH/2-local.y);
+ BOOL active=shifting||NSPointInRect(pointerPos,NSMakeRect(0,-10,440,160));
+ NSInteger frame=(t<8.1||active)?floor(t*30): -2-(NSInteger)floor(t*8);
+ if(lastFrame==frame)return;
+ lastFrame=frame;
+ NSBitmapImageRep *rep=scene(t);
+ NSImage *img=[[NSImage alloc]initWithSize:rep.size];[img addRepresentation:rep];
+ partyView.image=img;
+}
+-(void)birthday:(NSButton*)sender {
+ together=!together;
+ if(together){
+  [actions close];savedPos=pos;pending=braking=preview=NO;speed=0;
+  [self change:Idle];view.hidden=YES;zzz.hidden=YES;
+  seed=arc4random();resetWish();partyStart=now();lastFrame=-1;
+  [self placeGuest];[self partyTick];[guest orderFrontRegardless];
+ }else{
+  [guest orderOut:nil];partyView.image=nil;view.hidden=NO;
+  pos=savedPos;[win setFrameOrigin:NSMakePoint(pos.x-63,pos.y-87)];
+  [self change:Idle];lastKey=-1;
+ }
+ [cake setAccessibilityLabel:together?@"收起生日场景":@"播放生日场景"];
+ cake.contentTintColor=together?[NSColor colorWithRed:1 green:.76 blue:.38 alpha:1]:NSColor.whiteColor;
+}
 -(void)syncButton {
- NSString *action=paused?@"继续跟随":@"暂停跟随";
+ NSString *action=paused?@"开启点击移动":@"暂停点击移动";
  pauseItem.title=action;
  toggle.title=@"";
  toggle.imagePosition=NSImageOnly;
  toggle.image=[NSImage imageWithSystemSymbolName:paused?@"play.fill":@"pause.fill" accessibilityDescription:nil];
  [toggle setAccessibilityLabel:action];
 }
+-(void)goToClick:(NSPoint)point {
+ if(together||paused||preview||actions.shown)return;
+ for(NSScreen *screen in NSScreen.screens){
+  NSRect f=screen.visibleFrame;
+  if(!NSPointInRect(point,f))continue;
+  halfWidth=NSWidth(screen.frame)*.5;
+  target=NSMakePoint(limit(point.x,NSMinX(f)+60,NSMaxX(f)-60),limit(point.y+56,NSMinY(f)+93,NSMaxY(f)-68));
+  idleTime=now();pending=YES;
+  if(state==Asleep){[self change:Waking];return;}
+  if(state==Settling||state==Waking)return;
+  [self startTrip];return;
+ }
+}
+-(void)startTrip {
+ pending=NO;braking=NO;
+ double dx=target.x-pos.x,dy=target.y-pos.y;
+ longTrip=hypot(dx,dy)>halfWidth;
+ if(hypot(dx,dy)<4){[self change:Idle];return;}
+ if(state!=Running||dx*dir<0){speed=0;stride=0;}
+ if(fabs(dx)>3)dir=dx>0?1:-1;
+ [self change:Running];
+}
 -(void)freeze:(id)sender {
  paused=!paused;
- if(paused && state==Running)[self change:Stopping];
+ if(paused){
+  if(clickMonitor)[NSEvent removeMonitor:clickMonitor];
+  clickMonitor=nil;pending=NO;
+  if(state==Running||braking){braking=NO;[self change:Stopping];}
+ }else{
+  __weak Kitty *pet=self;
+  clickMonitor=[NSEvent addGlobalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown handler:^(NSEvent *e){
+   [pet goToClick:e.locationInWindow];
+  }];
+ }
  [self syncButton];
 }
--(void)demo:(NSMenuItem*)sender {preview=YES; [self change:sender.tag==1?Settling:Waking];}
+-(void)showActions:(NSButton*)sender {
+ if(actions.shown){[actions close];return;}
+ [actions showRelativeToRect:sender.bounds ofView:sender preferredEdge:NSMaxXEdge];
+}
+-(void)demo:(NSButton*)sender {
+ [actions close];
+ if(together)[self birthday:cake];
+ choice=sender.tag;pending=NO;preview=YES;braking=choice==5;target=slideFrom=pos;speed=0;
+ switch(choice){
+  case 4: case 5:[self change:Stopping];break;
+  case 6:[self change:Settling];break;
+  case 7:[self change:Waking];break;
+  case 10:[self change:Idle];break;
+  default:[self change:Showcase];break;
+ }
+}
+-(void)selectCake:(NSMenuItem*)sender {
+ cakeStyle=(int)sender.tag;
+ [NSUserDefaults.standardUserDefaults setInteger:cakeStyle forKey:@"BirthdayCake"];
+ for(NSMenuItem *item in sender.menu.itemArray)item.state=item==sender;
+ if(together){lastFrame=-1;[self partyTick];}
+}
 -(void)choose:(NSMenuItem*)sender {delay=sender.tag;for(NSMenuItem *i in sender.menu.itemArray)i.state=i==sender?1:0;}
 -(void)applicationDidFinishLaunching:(NSNotification*)n {
  loadSprites([NSBundle.mainBundle pathForResource:@"EvE" ofType:@"png"]);
@@ -50,14 +143,60 @@ static CGFloat limit(CGFloat a,CGFloat l,CGFloat h){return MAX(l,MIN(a,h));}
  win.level=NSFloatingWindowLevel;win.collectionBehavior=NSWindowCollectionBehaviorCanJoinAllSpaces|NSWindowCollectionBehaviorFullScreenAuxiliary|NSWindowCollectionBehaviorStationary|NSWindowCollectionBehaviorIgnoresCycle;
  view=[[SharpView alloc]initWithFrame:NSMakeRect(0,20,126,135)]; view.imageScaling=NSImageScaleProportionallyUpOrDown;[win.contentView addSubview:view];
  zzz=[NSTextField labelWithString:@"Zzz"];zzz.font=[NSFont boldSystemFontOfSize:15];zzz.textColor=[NSColor colorWithCalibratedRed:.53 green:.46 blue:.67 alpha:1];[zzz sizeToFit];[win.contentView addSubview:zzz];
- toggle=[[ClickButton alloc]initWithFrame:NSMakeRect(49,0,28,28)];toggle.bordered=NO;toggle.wantsLayer=YES;toggle.layer.backgroundColor=[NSColor colorWithWhite:.12 alpha:.96].CGColor;toggle.layer.cornerRadius=14;toggle.layer.borderWidth=1;toggle.layer.borderColor=[NSColor colorWithWhite:.7 alpha:.65].CGColor;
- toggle.font=[NSFont boldSystemFontOfSize:13];toggle.contentTintColor=NSColor.whiteColor;toggle.target=self;toggle.action=@selector(freeze:);[win.contentView addSubview:toggle];
+ guest=[[NSWindow alloc]initWithContentRect:NSMakeRect(0,0,PW/2,PH/2) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+ guest.opaque=NO;guest.backgroundColor=NSColor.clearColor;guest.hasShadow=NO;guest.ignoresMouseEvents=YES;
+ guest.level=win.level;guest.collectionBehavior=win.collectionBehavior;
+ loadKit([NSBundle.mainBundle pathForResource:@"Golden" ofType:@"png"]);
+ partyView=[[SharpView alloc]initWithFrame:guest.contentView.bounds];
+ [guest.contentView addSubview:partyView];
+ for(int i=0;i<3;i++){
+  NSButton *btn=[[ClickButton alloc]initWithFrame:NSMakeRect(15+34*i,0,28,28)];
+  btn.bordered=NO;btn.wantsLayer=YES;btn.hidden=YES;
+  btn.layer.backgroundColor=[NSColor colorWithWhite:.12 alpha:.96].CGColor;
+  btn.layer.cornerRadius=14;btn.layer.borderWidth=1;
+  btn.layer.borderColor=[NSColor colorWithWhite:.7 alpha:.65].CGColor;
+  btn.title=@"";btn.imagePosition=NSImageOnly;btn.contentTintColor=NSColor.whiteColor;btn.target=self;
+  if(i==0){toggle=btn;btn.action=@selector(freeze:);}
+  else if(i==1){
+   pawButton=btn;btn.action=@selector(showActions:);
+   btn.image=[NSImage imageWithSystemSymbolName:@"pawprint.fill" accessibilityDescription:nil] ?: [NSImage imageWithSystemSymbolName:@"bolt.fill" accessibilityDescription:nil];
+   [btn setAccessibilityLabel:@"选择动作"];
+  }
+  else {
+   cake=btn;btn.action=@selector(birthday:);
+   btn.image=[NSImage imageWithSystemSymbolName:@"birthday.cake.fill" accessibilityDescription:nil] ?: [NSImage imageWithSystemSymbolName:@"gift.fill" accessibilityDescription:nil];
+   [btn setAccessibilityLabel:@"播放生日场景"];
+  }
+  [win.contentView addSubview:btn];
+ }
  status=[NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];status.button.title=@"🐾";status.button.toolTip=@"EvE · 独立桌面版";
  NSMenu *menu=[NSMenu new];status.menu=menu;
- pauseItem=[menu addItemWithTitle:@"暂停跟随" action:@selector(freeze:) keyEquivalent:@""];pauseItem.target=self;
+ pauseItem=[menu addItemWithTitle:@"暂停点击移动" action:@selector(freeze:) keyEquivalent:@""];pauseItem.target=self;
  toggle.hidden=YES;paused=YES;[self syncButton];
  [menu addItem:NSMenuItem.separatorItem];
- for(int i=1;i<=2;i++){NSMenuItem *m=[menu addItemWithTitle:i==1?@"试播 · 蹭一蹭入睡":@"试播 · 醒来伸展" action:@selector(demo:) keyEquivalent:@""];m.tag=i;m.target=self;}
+ actions=[NSPopover new];actions.behavior=NSPopoverBehaviorTransient;
+ NSViewController *vc=[NSViewController new];
+ vc.view=[[NSView alloc]initWithFrame:NSMakeRect(0,0,232,160)];
+ NSArray *names=@[@"挥挥爪",@"蹦一下",@"傲娇扭头",@"舔爪爪",@"蹭蹭入睡",@"伸懒腰"];
+ for(NSInteger i=0;i<names.count;i++){
+  ClickButton *tile=[[ClickButton alloc]initWithFrame:NSMakeRect(10+72*(i%3),82-72*(i/3),68,68)];
+  tile.bordered=NO;tile.title=names[i];tile.imagePosition=NSImageAbove;
+  tile.font=[NSFont systemFontOfSize:11 weight:NSFontWeightMedium];tile.alignment=NSTextAlignmentCenter;
+  tile.imageScaling=NSImageScaleNone;
+  tile.wantsLayer=YES;tile.layer.cornerRadius=10;
+  tile.layer.backgroundColor=[NSColor colorWithWhite:.65 alpha:.16].CGColor;
+  tile.tag=i<4?i:i+2;tile.image=actionThumbnail(tile.tag);tile.target=self;tile.action=@selector(demo:);
+  [tile setAccessibilityLabel:names[i]];[vc.view addSubview:tile];
+ }
+ actions.contentViewController=vc;actions.contentSize=vc.view.frame.size;
+ NSMenuItem *cakes=[menu addItemWithTitle:@"生日蛋糕" action:nil keyEquivalent:@""];
+ cakes.submenu=[NSMenu new];
+ cakeStyle=(int)limit([NSUserDefaults.standardUserDefaults integerForKey:@"BirthdayCake"],0,2);
+ NSArray *flavors=@[@"草莓奶油",@"巧克力樱桃",@"双层星空"];
+ for(int i=0;i<3;i++){
+  NSMenuItem *m=[cakes.submenu addItemWithTitle:flavors[i] action:@selector(selectCake:) keyEquivalent:@""];
+  m.tag=i;m.target=self;m.state=i==cakeStyle;
+ }
  NSMenuItem *settings=[menu addItemWithTitle:@"多久后入睡" action:nil keyEquivalent:@""];settings.submenu=[NSMenu new];delay=180;
  for(NSNumber *s in @[@10,@60,@180,@300]){int v=s.intValue;NSMenuItem *m=[settings.submenu addItemWithTitle:v<60?@"10 秒":[NSString stringWithFormat:@"%d 分钟",v/60] action:@selector(choose:) keyEquivalent:@""];m.tag=v;m.target=self;m.state=v==180;}
  [menu addItem:NSMenuItem.separatorItem];[menu addItemWithTitle:@"退出独立版 EvE" action:@selector(terminate:) keyEquivalent:@"q"].target=NSApp;
@@ -74,46 +213,67 @@ static CGFloat limit(CGFloat a,CGFloat l,CGFloat h){return MAX(l,MIN(a,h));}
  if(m.x<NSMinX(f)+70)side=1;else if(m.x>NSMaxX(f)-70)side=-1;
  NSPoint goal=NSMakePoint(limit(m.x+side*76,NSMinX(f)+60,NSMaxX(f)-60),limit(m.y-50,NSMinY(f)+93,NSMaxY(f)-68));
  if(!visible||initial){pos=goal;initial=NO;}
- double dx=goal.x-pos.x,dy=goal.y-pos.y,d=hypot(dx,dy),md=hypot(m.x-pos.x,m.y-pos.y);
+ double md=hypot(m.x-pos.x,m.y-pos.y);
  NSRect area=[win convertRectToScreen:toggle.frame];
  NSPoint loc=[win convertPointFromScreen:m];
- BOOL overCat=NO;
- if(view.image && NSPointInRect(loc,view.frame)){
+ BOOL overCat=together&&NSPointInRect(loc,NSMakeRect(14,28,98,102));
+ if(!together && view.image && NSPointInRect(loc,view.frame)){
   NSBitmapImageRep *rep=(NSBitmapImageRep *)view.image.representations.firstObject;
   int px=(int)(loc.x*W/126.0),py=H-1-(int)((loc.y-20)*H/135.0);
   if(px>=0&&px<W&&py>=0&&py<H)overCat=rep.bitmapData[py*rep.bytesPerRow+4*px+3]>40;
  }
- BOOL onButton=!toggle.hidden&&NSPointInRect(m,area);
- BOOL bridge=!toggle.hidden&&NSPointInRect(loc,NSMakeRect(45,25,36,13));
- if(overCat||onButton||bridge)hoverUntil=time+.16;
- BOOL nearButton=time<hoverUntil;
- toggle.hidden=!nearButton;
+ BOOL onButton=!toggle.hidden&&(NSPointInRect(m,area)||NSPointInRect(loc,pawButton.frame)||NSPointInRect(loc,cake.frame));
+ BOOL bridge=!toggle.hidden&&NSPointInRect(loc,NSMakeRect(15,25,96,14));
+ if(overCat||onButton||bridge||(!toggle.hidden&&NSPointInRect(loc,NSMakeRect(15,0,96,28))))hoverUntil=time+.16;
+ BOOL nearButton=actions.shown||time<hoverUntil;
+ toggle.hidden=!nearButton;pawButton.hidden=!nearButton;cake.hidden=!nearButton;
  win.ignoresMouseEvents=!onButton;
+ if(together){[self partyTick];return;}
  if(!preview){
   if(state==Asleep && moved && md<205)[self change:Waking];
+  if(state==Asleep&&pending)[self change:Waking];
   if(state==Idle){
    if(moved&&md<205)idleTime=time;
-   if(time-idleTime>=delay)[self change:Settling];
-   else if(!paused&&!nearButton&&d>64&&md<340){
-    if(!runSince)runSince=time;
-    if(time-runSince>=.32)[self change:Running];
-   }else runSince=0;
+   if(pending&&!paused)[self startTrip];
+   else if(time-idleTime>=delay)[self change:Settling];
   }
   if(state==Running){
-   if(d<5||md>340||nearButton)[self change:Stopping];
-   else{double q=MIN(1,MIN(dt*3,dt*270/d));pos.x+=q*dx;pos.y+=q*dy;if(fabs(dx)>24)dir=dx>0?1:-1;}
+   double dx=target.x-pos.x,dy=target.y-pos.y,d=hypot(dx,dy);
+   speed=MIN(270,speed+330*dt);
+   if(!longTrip)speed=MIN(speed,sqrt(2*880*d));
+   double step=speed*dt;
+   if(longTrip && d<=speed*.09+step){
+    braking=YES;slideFrom=pos;[self change:Stopping];
+   }else if(d<=step){
+    pos=target;braking=NO;[self change:Stopping];
+   }else{
+    pos.x+=dx*step/d;pos.y+=dy*step/d;
+    stride+=dt*(4.5+speed/85.);
+   }
+  }
+  if(state==Stopping && braking){
+   double u=limit((time-start)/.18,0,1),q=u*(2-u);
+   pos.x=slideFrom.x+(target.x-slideFrom.x)*q;
+   pos.y=slideFrom.y+(target.y-slideFrom.y)*q;
+   if(u>=1)pos=target;
   }
  }
  int k=7;double elapsed=time-start;zzz.hidden=YES;
- if(state==Running){k=25+((int)(MAX(0,elapsed)/.135)%8);}
+ if(state==Showcase){
+  const Step *p=acts[choice];
+  double ms=MAX(0,elapsed)*1000;
+  while(p->frame>=0&&ms>=p->ms){ms-=p->ms;p++;}
+  if(p->frame<0)[self change:Idle];else k=p->frame;
+ }
+ if(state==Running){k=25+((int)stride%8);}
  else if(state==Stopping||state==Settling||state==Waking){
-  const Step *p=state==Stopping?stopRun:state==Settling?nap:rise;
+  const Step *p=state==Stopping?(braking?brakeRun:stopRun):state==Settling?nap:rise;
   double ms=elapsed*1000;while(p->frame>=0&&ms>=p->ms){ms-=p->ms;p++;}
   if(p->frame>=0)k=p->frame;
   else if(state==Settling){[self change:Asleep];preview=NO;k=15;}
-  else [self change:Idle];
+  else {braking=NO;[self change:Idle];}
  }else if(state==Asleep){
-  k=15;double u=fmod(elapsed,2.8)/2.8;zzz.hidden=NO;zzz.alphaValue=sin(M_PI*u);[zzz setFrameOrigin:NSMakePoint(dir>0?91:12,98+26*u)];
+  k=SleepStart+5*breathLevel(elapsed,4)+breathLevel(elapsed-.28,4);double u=fmod(elapsed,2.8)/2.8;zzz.hidden=NO;zzz.alphaValue=sin(M_PI*u);[zzz setFrameOrigin:NSMakePoint(dir>0?91:12,98+26*u)];
  }
  if(state==Idle && k==7){int phase=(int)(MAX(0,elapsed)*12)%60;if(phase>=54)k=33+phase-54;}
  if(state==Idle){
@@ -129,7 +289,10 @@ static CGFloat limit(CGFloat a,CGFloat l,CGFloat h){return MAX(l,MIN(a,h));}
   gazeY+=(2*tanh(ey/125)-gazeY)*gain;
   int idx=7*(2+(int)round(gazeY))+3+(headLeft?-1:1)*(int)round(gazeX);
   blinkFrame=(k==35||k==36)?2:0;
+  chestLift=breathLevel(elapsed,3);
   int key=((((((headX+6)*11+headY+5)*2+headLeft)*3+blinkFrame)*35+idx)*2+(dir<0));
+  tailPhase=breathLevel(elapsed-.22,3);
+  key=(key*5+chestLift)*5+tailPhase;
   if(!tracked || key!=lastKey){
    NSBitmapImageRep *rep=sprite(GazeStart+idx,dir<0);rep.size=NSMakeSize(112,120);
    tracked=[[NSImage alloc]initWithSize:rep.size];[tracked addRepresentation:rep];lastKey=key;

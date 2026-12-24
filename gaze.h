@@ -1,6 +1,6 @@
 // The original seated eyes are small enough to read in a few discrete steps.
 // Keep eyelids and fur fixed, sampling only the existing iris and sclera.
-enum {GazeStart=39,FrameCount=39};
+enum {WaveStart=146,WashStart=WaveStart+25,SleepStart=WashStart+24,GazeStart=SleepStart+25,FrameCount=GazeStart};
 static void gaze(int index){
  int dx=index%7-3,dy=index/7-2;
  int shift=dx<=-2?-6:dx<=0?-3:0;

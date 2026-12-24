@@ -10,7 +10,9 @@ static void loadSprites(NSString *path){
  CGContextRef c=CGBitmapContextCreate(atlas,1536,2288,8,1536*4,space,kCGImageAlphaPremultipliedLast|kCGBitmapByteOrder32Big);
  CGContextDrawImage(c,CGRectMake(0,0,1536,2288),rep.CGImage);CGContextRelease(c);CGColorSpaceRelease(space);
 }
-static void put(int x,int y,Pixel p){if(x>=0&&x<W&&y>=0&&y<H&&p.a)stage[y][x]=p;}
+static void put(int x,int y,Pixel p){if(x<0||x>=W||y<0||y>=H||!p.a)return;
+ Pixel bg=stage[y][x];int a=255-p.a;
+ stage[y][x]=(Pixel){MIN(255,p.r+bg.r*a/255),MIN(255,p.g+bg.g*a/255),MIN(255,p.b+bg.b*a/255),p.a+bg.a*a/255};}
 static void part(int row,int col,int l,int t,int r,int b,int dx,int dy){
  for(int y=t;y<b;y++)for(int x=l;x<r;x++)put(16+x+dx,22+y+dy,atlas[row*208+y][col*192+x]);
 }
@@ -35,10 +37,50 @@ static void tail(int curl,int drop){
 }
 #include "gaze.h"
 #include "lookat.h"
+#include "brake.h"
+#include "repose.h"
+#include "gestures.h"
+static int chestLift;
 static void pose(int k,BOOL left){
  memset(stage,0,sizeof(stage));
+ int ribLift=0;
+ if(k>=SleepStart&&k<GazeStart){int id=k-SleepStart;resting(15,id/5,id%5);return;}
+ if(k>=WashStart&&k<SleepStart){grooming(k-WashStart);return;}
+ if(k>=WaveStart&&k<WashStart){greeting(k-WaveStart);return;}
+ if(k>=138&&k<=145){pushUp(k);return;}
+ if(k>=91&&k<138){gesture(k);return;} if(k>=53&&k<=57){
+  int h=k-53;
+  for(int y=0;y<208;y++)for(int x=0;x<192;x++){
+   double factor=y<117?.5:(x<75?0:(y<124?.5:.75*fmin(1.,fmax(0.,(169-y)/18.))));
+   int src=y+lround(factor*h);
+   put(x+16,y+22,atlas[src][x]);
+  }
+  return;
+ }
+ if(k>=58&&k<=62){ribLift=k-58;k=15;}
  if(k>=25&&k<=32){part(left?2:1,k-25,0,0,192,208,0,0);return;}
- if(k>=GazeStart){lookAt(k-GazeStart);return;}
+ if(k>=39&&k<53){skid(k-39);return;}
+ if(k>=63&&k<86){
+  int r=k<67?3:k<72?4:k<80?5:8;
+  int col=k-(r==3?63:r==4?67:r==5?72:80);
+  part(r,col,0,0,192,208,0,0);return;
+ }
+ if(k>=86&&k<91){
+  int cell[]={0,3,2,2,3}, lift[]={-5,-7,4,3,8};
+  part(4,cell[k-86],0,0,192,208,0,lift[k-86]);return;
+ }
+ if(k>=GazeStart){
+  lookAt(k-GazeStart);
+  if(chestLift){
+   int h=lround(.5*chestLift),rib=lround(.75*chestLift);
+   for(int y=0;y<191;y++)for(int x=0;x<W;x++){
+    int dy=y<138&&(x>89||y<128)?h:0;
+    if(y>=138&&x>89)dy=y<147?h:lround(rib*fmin(1.,(191-y)/19.));
+    if(dy)stage[y][x]=stage[y+dy][x];
+   }
+  }
+  return;
+ }
  if(k==7||k>=33){part(0,k==7?0:k-33,0,0,192,208,0,0);return;}
  if(k<4){int c[]={2,3,1,0};part(1,c[k],0,0,192,208,0,0);return;}
  if(k<=6){
@@ -48,34 +90,10 @@ static void pose(int k,BOOL left){
   part(0,0,75,116,160,155,h,h/2);
   return;
  }
- if(k>=22){
-  int n=k-21;
-  part(0,0,0,117,76,208,0,0);part(0,0,76,151,192,208,0,0);
-  for(int y=0;y<n*6;y++){
-    part(0,0,84,150,138,151,0,-y);
-    for(int x=90;x<=131;x++)put(16+x,22+150-y,(Pixel){251,236,232,255});
-  }
-  part(0,0,76,123,144,151,0,-n*6);
-  part(6,3,42,0,180,120,0,-n*6);part(6,3,76,120,151,125,0,-n*6);
-  return;
- }
+ if(k>=22){pushUp(k);return;}
  if(k==8){part(0,1,0,0,192,208,0,0);return;}
  if(k==9){part(0,2,0,0,192,208,0,0);return;}
- int n=k>=15?6:k-9;
- int curl=k==20?6:k==19?2:0;
- int drop=k==20?-13:k==19?-10:k==21?22:6*n;
- tail(curl,drop);
- int bx=74-n*2,by=161+n;
- oval(bx,by,42,36-n/3*3,ink);oval(bx,by,39,33-n/3*3,fur);
- oval(bx-3,by+9,30,18,darkCoat);
- oval(bx-4,182,18,12,ink);oval(bx-4,182,15,9,pink);oval(bx-1,180,12,6,cream);
- int hx=5*n-(k==20?17:k==19?6:0),hy=10*n+(k==20?2:0);
- oval(108+hx/2,155+3*n,33,21,ink);oval(108+hx/2,155+3*n,30,18,cream);
- 
- part(0,2,90,122,132,148,hx-7*n,hy-2*n);
- paw(103+n*3,187);paw(128+n*5,187);
- part(0,2,48,0,171,116,hx,hy);
- part(0,2,71,116,171,122,hx,hy);
+ resting(k,ribLift,0);
 }
 static NSBitmapImageRep *sprite(int k,BOOL left){
  pose(k,left);
