@@ -26,14 +26,9 @@ V12.6 使用本地临时签名，未经 Apple 公证。若提示 Apple 无法验
 
 3. 如果弹出 **Open “EvE”?**，请先看清按钮文字。确认来源可信且文件未被修改后，点击中间的 **Open Anyway（仍要打开）**，按系统提示确认身份。
 
-   - 顶部蓝色的 **Move to Trash（移到废纸篓）** 会把 EvE 移到废纸篓。
-   - 如果不确定文件来源，点底部的 **Done（完成）** 关闭弹窗，保留应用但暂不打开。
-
    <img src="./docs/eve-confirm-open.png" width="340" alt="打开 EvE 的确认窗口，中间是 Open Anyway，上方是 Move to Trash，下方是 Done">
 
 4. 成功打开后，以后可直接双击同一份 EvE。
-
-若系统提示应用「将损坏你的电脑」或「已损坏」，请停止打开。详见 [Apple 的安全说明](https://support.apple.com/zh-cn/102445) 和 [首次打开指南](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。
 
 <details>
 <summary>核对 V12.6 下载包</summary>
