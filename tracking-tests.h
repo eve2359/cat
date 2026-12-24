@@ -22,8 +22,13 @@ static void verifyTracking(void){
  }}
  blinkFrame=0;
  int changes=0;static Pixel prev[H][W];
- for(int i=0;i<155;i++){@autoreleasepool{
+ for(int i=0;i<wakeTime*30;i++){@autoreleasepool{
   wakeFrame(i/30.,NO,6,0,0);
+  if(i==120){
+   // The forehead and the bow rise together at full extension.
+   for(int y=60;y<143;y++)for(int x=97;x<128;x++)
+    assert(!memcmp(&stage[22+y-18][16+x-6],&atlas[y][384+x],sizeof(Pixel)));
+  }
   if(i>=68){
    for(int y=172;y<201;y++)for(int x=31;x<150;x++)
     assert(!memcmp(&stage[22+y][16+x],&prev[22+y][16+x],sizeof(Pixel)));
