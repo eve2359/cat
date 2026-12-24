@@ -17,6 +17,9 @@ V12.5 使用本地临时签名，未经 Apple 公证。若提示 Apple 无法验
 
 1. 尝试打开后的一小时内，进入 **系统设置 → 隐私与安全性**（System Settings → Privacy & Security）。
 2. 在「安全性」下找到 EvE，点击 **仍要打开（Open Anyway）**，按系统提示确认身份并打开。
+
+   <img src="./docs/eve-open-anyway.png" width="499" alt="macOS 隐私与安全性设置中，红色箭头指向 EvE 旁的 Open Anyway 按钮">
+
 3. 以后可直接双击同一份 EvE。如果没有看到按钮，先重新双击一次应用，再回到设置查看。
 
 若系统提示应用「将损坏你的电脑」或「已损坏」，请停止打开。详见 [Apple 的安全说明](https://support.apple.com/zh-cn/102445) 和 [首次打开指南](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。
