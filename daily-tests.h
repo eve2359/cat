@@ -29,6 +29,7 @@
     fake=[win convertPointToScreen:q];clockTime+=.04;
     [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseDragged,q)];
     [self tick];
+    assert(swing.x*dir<0 && swing.y>0);
     assert(state==Held&&pos.x==home.x+44&&pos.y==home.y+30&&toggle.hidden);
    }
    [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseUp,[win convertPointFromScreen:fake])];

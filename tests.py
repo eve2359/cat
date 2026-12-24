@@ -70,7 +70,7 @@ s=s.replace('[win orderFrontRegardless];','''NSPoint home=pos;
   for(int j=0;j<600;j++){
    clockTime+=.025;[self tick];assert(NSEqualPoints(pos,home)&&paused==oldPause);
    if(mi.tag==6&&j<260){
-    assert(j<240?state==Settling:state==Asleep);
+    if(j<185)assert(state==Settling);else if(j>=186)assert(state==Asleep);
     if(j==246)assert(!zzz.hidden);
    }
    if(t==0&&mi.tag==6&&j<300){

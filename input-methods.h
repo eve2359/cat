@@ -8,7 +8,7 @@
  else tap=Peek;
  if(state==Asleep||state==Settling)tap=Peek;
  contactSide=x<108?-1:1;
- pressed=YES;pressPoint=lastDrag=m;originPos=pos;dragTime=idleTime=now();
+ pressed=YES;pressPoint=m;originPos=pos;idleTime=now();
  pending=braking=NO;speed=0;
  if(state==Running||state==Stopping)[self change:Idle];
 }
@@ -16,11 +16,10 @@
  if(!pressed||together)return;
  double dx=m.x-pressPoint.x,dy=m.y-pressPoint.y;
  if(state!=Held&&hypot(dx,dy)<4)return;
- if(state!=Held){preview=NO;[self change:Held];}
- double time=now(),dt=MAX(.008,time-dragTime);
- double velocity=(m.x-lastDrag.x)/dt;
- drift=.78*drift-.22*dir*tanh(velocity/520.);
- lastDrag=m;dragTime=time;
+ if(state!=Held){
+  swing=(Swing){.last=pos};
+  preview=NO;[self change:Held];
+ }
  NSScreen *screen=win.screen?:NSScreen.mainScreen;
  for(NSScreen *s in NSScreen.screens)if(NSPointInRect(m,s.frame))screen=s;
  NSRect f=screen.visibleFrame;
@@ -30,7 +29,7 @@
 }
 -(void)releaseAt:(NSPoint)m {
  if(!pressed)return;
- [self moveTo:m];pressed=NO;hoverUntil=0;drift=0;idleTime=now();
+ [self moveTo:m];pressed=NO;hoverUntil=0;swing=(Swing){0};idleTime=now();
  if(state==Held){[self change:LandingPose];return;}
  if(state==Asleep||state==Settling){preview=NO;[self change:Waking];return;}
  if(tap==Peek)return;
