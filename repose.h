@@ -88,6 +88,20 @@ static void restPose(double n,double tuck,double curve,double lift,double curlLi
  part(0,2,48,0,171,116,hx,hy);
  for(int p=0;p<2;p++)toe(lround(104+19*fold+(18+9*fold)*p-tuck/3),188);
  part(0,2,71,116,171,121,hx,hy);
+ // Feet return to their seated positions before the shoulders. Keep the
+ // toes planted and let the sleeves follow as the wrists straighten.
+ if(fold<.22){
+  // Change each joint at a separate key pose, never cut across the body.
+  for(int y=120;y<202;y++)for(int x=20;x<169;x++){
+   int region=x<65?0:x<96?1:x<113?2:3;
+   double phase[]={.09,.145,.20,.175};
+   int joint[]={120,141,158,152};
+   if(fold>phase[region]||y<joint[region])continue;
+   int slide=round(fold*(region==0?-32:region==1?-14:region==2?11:16));
+   stage[22+y][16+x]=atlas[y][384+x-slide];
+  }
+ }
+
 }
 
 static void resting(int k,int lift,int curlLift){

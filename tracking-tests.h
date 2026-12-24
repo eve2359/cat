@@ -9,9 +9,9 @@ static void verifyTracking(void){
    if(i==hz/6)assert(f.eyeX<f.yaw);
    if(fabs(f.yaw)<.25)central++;
   }
-  assert(central>=4&&f.yaw<-.96);
+  assert(f.left && central>=4&&f.yaw<-.96);
   for(int i=0;i<hz;i++)followPointer(&f,0,95,1./hz);
-  assert(fabs(f.yaw)<.01&&f.pitch>.85&&f.eyeY>.85);
+  assert(f.left && fabs(f.yaw)<.01&&f.pitch>.85&&f.eyeY>.85);
  }
  for(int k=-20;k<=20;k++)for(int p=-1;p<=1;p++){@autoreleasepool{
   Focus f={.yaw=k/20.,.eyeX=k/20.,.pitch=p,.eyeY=p};
@@ -21,5 +21,12 @@ static void verifyTracking(void){
   for(int y=0;y<H;y++)for(int x=0;x<W;x++)assert(!memcmp(l+y*W+x,r+y*W+W-1-x,sizeof(Pixel)));
  }}
  blinkFrame=0;
+ int changes=0;static Pixel prev[H][W];
+ for(int i=0;i<155;i++){@autoreleasepool{
+  wakeFrame(i/30.,NO,6,0,0);
+  if(memcmp(prev,stage,sizeof stage))changes++;
+  memcpy(prev,stage,sizeof stage);
+ }}
+ assert(changes>85);fprintf(stderr,"PASS wake motion %d distinct steps\n",changes);
  fprintf(stderr,"PASS downward gaze, eye lead, turn through center, both facings at 30/60/120 Hz\n");
 }

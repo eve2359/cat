@@ -127,3 +127,4 @@ static NSBitmapImageRep *lookingFrame(Focus f,BOOL left){
  aimHead(f);breatheChest();
  return stageBitmap(left);
 }
+#include "wake.h"

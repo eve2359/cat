@@ -25,7 +25,6 @@ static void seatedBase(void){
  }
  part(0,0,87,124,135,132,0,0);
 }
-#include "tracking.h"
 static void lookAtRaised(int idx,int lift){
  static Pixel face[126][192];
  int cell=blinkFrame;
@@ -44,3 +43,4 @@ static void lookAtRaised(int idx,int lift){
  }
 }
 static void lookAt(int idx){lookAtRaised(idx,0);}
+#include "tracking.h"

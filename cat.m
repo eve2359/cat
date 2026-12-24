@@ -35,13 +35,23 @@ static int breathLevel(double elapsed,double period){
  double contactSide;
   NSButton *cake,*toggle,*pawButton; NSWindow *guest; BOOL together; double partyStart; NSInteger lastFrame; SharpView *partyView; NSPoint savedPos; NSWindow *win; NSImageView *view; NSTextField *zzz; NSStatusItem *status; NSMenuItem *pauseItem; NSPopover *actions; NSInteger choice;
  NSImage *frames[FrameCount][2]; NSPoint pos,prev; int dir,side; Mode state;
- NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; Focus focus; double speed, stride,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
+ NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; Focus focus; double wakeDepth,wakeBreath,wakeTail; double speed, stride,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
 }
 @end
 @implementation Kitty
 #include "input-methods.h"
 #include "login.h"
--(void)change:(Mode)m {state=m;start=now();if(m==Settling)lastKey=-1;if(m==Idle){idleTime=start;preview=NO;}}
+-(void)change:(Mode)m {
+ double stamp=now(),age=stamp-start;
+ if(m==Waking){
+  wakeDepth=state==Settling?6*smoothStep((age-.62)/2.29):6;
+  wakeBreath=state==Asleep?breathLevel(age,4):0;
+  wakeTail=state==Asleep?breathLevel(age-.28,4):0;
+ }
+ if(m==Settling||m==Waking)lastKey=-1;
+ if(m==Idle){idleTime=stamp;preview=NO;}
+ state=m;start=stamp;
+}
 -(void)placeGuest {
  NSRect f=(win.screen?:NSScreen.mainScreen).visibleFrame;
  NSPoint origin=NSMakePoint(round(limit(savedPos.x-110,NSMinX(f),NSMaxX(f)-440)),round(limit(savedPos.y-96,NSMinY(f),NSMaxY(f)-260)));
@@ -285,8 +295,12 @@ static int breathLevel(double elapsed,double period){
  if(state==Running){k=25+((int)stride%8);}
  else if(state==Settling){
   if(elapsed>=settleTime){[self change:Asleep];preview=NO;k=SleepStart;}
- }else if(state==Stopping||state==Waking){
-  const Step *p=state==Stopping?(braking?brakeRun:stopRun):rise;
+ }else if(state==Waking){
+  if(elapsed>=wakeTime){
+   [self change:Idle];elapsed=0;focus=(Focus){.yaw=1,.eyeX=1};
+  }
+ }else if(state==Stopping){
+  const Step *p=braking?brakeRun:stopRun;
   double ms=elapsed*1000;while(p->frame>=0&&ms>=p->ms){ms-=p->ms;p++;}
   if(p->frame>=0)k=p->frame;
   else {braking=NO;[self change:Idle];}
@@ -295,10 +309,10 @@ static int breathLevel(double elapsed,double period){
  }
  if(state==Idle && k==7){int phase=(int)(MAX(0,elapsed)*12)%60;if(phase>=54)k=33+phase-54;}
  double untilNap=delay-(time-idleTime);
- if(state==Settling){
-  int key=-10000000-(int)(MAX(0,elapsed)*45);
+ if(state==Settling||state==Waking){
+  int key=(state==Waking?-12000000:-10000000)-(int)(MAX(0,elapsed)*45);
   if(key!=lastKey){
-   NSBitmapImageRep *rep=settleFrame(elapsed,dir<0);
+   NSBitmapImageRep *rep=state==Waking?wakeFrame(elapsed,dir<0,wakeDepth,wakeBreath,wakeTail):settleFrame(elapsed,dir<0);
    rep.size=NSMakeSize(112,120);
    tracked=[[NSImage alloc]initWithSize:rep.size];[tracked addRepresentation:rep];
    view.image=tracked;lastKey=key;

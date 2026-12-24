@@ -10,10 +10,10 @@ static NSBitmapImageRep *sleepAt(double t){
 }
 int main(int argc,char **argv){@autoreleasepool{
  loadSprites(@"EvE.png");
- int id=atoi(argv[1]);double duration[]={rubTime,swishTime,peekTime,8.65,4.3,landTime};
+ int id=atoi(argv[1]);double duration[]={rubTime,swishTime,peekTime,8.65,4.3,landTime,wakeTime};
  for(int i=0;i<(duration[id]+1.2)*30;i++){@autoreleasepool{
   double t=i/30.-.42;NSBitmapImageRep *b=nil;
-  if(t<0)b=id==5?dailyFrame(Carry,0,0,0):sprite(7,0);
+  if(t<0)b=id==6?sprite(15,0):id==5?dailyFrame(Carry,0,0,0):sprite(7,0);
   else if(t>=duration[id])b=sprite(id==3?15:7,0);
   else switch(id){
    case 0:b=dailyFrame(Rub,t,1,0);break;
@@ -21,6 +21,7 @@ int main(int argc,char **argv){@autoreleasepool{
    case 2:b=dailyFrame(Peek,t,0,0);break;
    case 3:b=sleepAt(t);break;
    case 4:b=dailyFrame(Carry,t,.77*sin(t*2.9),0);break;
+   case 6:b=wakeFrame(t,0,6,0,0);break;
    case 5:b=dailyFrame(Land,t,0,0);break;
   }
   fwrite(b.bitmapData,1,W*H*4,stdout);
