@@ -95,10 +95,15 @@ static void pose(int k,BOOL left){
  if(k==9){part(0,2,0,0,192,208,0,0);return;}
  resting(k,ribLift,0);
 }
-static NSBitmapImageRep *sprite(int k,BOOL left){
- pose(k,left);
+static NSBitmapImageRep *stageBitmap(BOOL mirror){
  NSBitmapImageRep *b=[[NSBitmapImageRep alloc]initWithBitmapDataPlanes:NULL pixelsWide:W pixelsHigh:H bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:4*W bitsPerPixel:32];
  Pixel *dest=(Pixel *)b.bitmapData;
- for(int y=0;y<H;y++)for(int x=0;x<W;x++)dest[y*W+x]=stage[y][left&&!(k>=25&&k<=32)?W-1-x:x];
+ for(int y=0;y<H;y++)for(int x=0;x<W;x++)dest[y*W+x]=stage[y][mirror?W-1-x:x];
  return b;
 }
+
+static NSBitmapImageRep *sprite(int k,BOOL left){
+ pose(k,left);
+ return stageBitmap(left&&!(k>=25&&k<=32));
+}
+#include "daily.h"

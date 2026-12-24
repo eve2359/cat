@@ -1,5 +1,6 @@
 s=open('cat.m').read().replace('static double now(void){return NSProcessInfo.processInfo.systemUptime;}','static double clockTime=1; static NSPoint fake; static double now(void){return clockTime;}').replace('NSEvent.mouseLocation','fake').replace('prev=fake;', 'fake=NSMakePoint(NSMidX(NSScreen.mainScreen.visibleFrame),NSMidY(NSScreen.mainScreen.visibleFrame));prev=fake;')
 s=s.replace('[win orderFrontRegardless];','''NSPoint home=pos;
+ #include "daily-tests.h"
  NSPoint far=NSMakePoint(home.x+324,home.y-56);
  [self goToClick:far];assert(paused && state==Idle);
  [self freeze:nil];assert(clickMonitor && !paused);

@@ -1,4 +1,5 @@
 #import "sprites.h"
+#import <ServiceManagement/ServiceManagement.h>
 #include "thumbs.h"
 @interface SharpView:NSImageView
 @end
@@ -7,6 +8,7 @@
  [self.image drawInRect:self.bounds fromRect:NSZeroRect operation:NSCompositingOperationSourceOver fraction:1 respectFlipped:YES hints:@{NSImageHintInterpolation:@(NSImageInterpolationNone)}];
 }
 @end
+#include "interaction.h"
 @interface ClickButton:NSButton
 @end
 @implementation ClickButton
@@ -14,7 +16,7 @@
 @end
 typedef struct {int frame,ms;} Step;
 #include "times.h"
-typedef enum {Idle,Running,Stopping,Settling,Asleep,Waking,Showcase} Mode;
+typedef enum {Idle,Running,Stopping,Settling,Asleep,Waking,Showcase,Petting,Flicking,Held,LandingPose} Mode;
 static double now(void){return NSProcessInfo.processInfo.systemUptime;}
 static CGFloat limit(CGFloat a,CGFloat l,CGFloat h){return MAX(l,MIN(a,h));}
 static int breathLevel(double elapsed,double period){
@@ -23,13 +25,20 @@ static int breathLevel(double elapsed,double period){
  return (int)lround(2-2*cos(f*M_PI));
 }
 #include "party.h"
-@interface Kitty : NSObject <NSApplicationDelegate> {
+@interface Kitty : NSObject <NSApplicationDelegate,PetInput,NSMenuDelegate> {
+ NSMenuItem *loginItem;
+ BOOL pressed;
+ Daily tap;
+ NSPoint pressPoint,lastDrag,originPos;
+ double dragTime,drift,contactSide;
   NSButton *cake,*toggle,*pawButton; NSWindow *guest; BOOL together; double partyStart; NSInteger lastFrame; SharpView *partyView; NSPoint savedPos; NSWindow *win; NSImageView *view; NSTextField *zzz; NSStatusItem *status; NSMenuItem *pauseItem; NSPopover *actions; NSInteger choice;
  NSImage *frames[FrameCount][2]; NSPoint pos,prev; int dir,side; Mode state;
  NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; double speed, stride,aimX,aimY,yaw,pitch,gazeX,gazeY,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
 }
 @end
 @implementation Kitty
+#include "input-methods.h"
+#include "login.h"
 -(void)change:(Mode)m {state=m;start=now();if(m==Idle){idleTime=start;preview=NO;}}
 -(void)placeGuest {
  NSRect f=(win.screen?:NSScreen.mainScreen).visibleFrame;
@@ -74,7 +83,7 @@ static int breathLevel(double elapsed,double period){
  [toggle setAccessibilityLabel:action];
 }
 -(void)goToClick:(NSPoint)point {
- if(together||paused||preview||actions.shown)return;
+ if(pressed||state==Held||together||paused||preview||actions.shown)return;
  for(NSScreen *screen in NSScreen.screens){
   NSRect f=screen.visibleFrame;
   if(!NSPointInRect(point,f))continue;
@@ -141,7 +150,7 @@ static int breathLevel(double elapsed,double period){
  win=[[NSWindow alloc]initWithContentRect:NSMakeRect(0,0,126,155) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
  win.opaque=NO;win.backgroundColor=NSColor.clearColor;win.hasShadow=NO;win.ignoresMouseEvents=YES;
  win.level=NSFloatingWindowLevel;win.collectionBehavior=NSWindowCollectionBehaviorCanJoinAllSpaces|NSWindowCollectionBehaviorFullScreenAuxiliary|NSWindowCollectionBehaviorStationary|NSWindowCollectionBehaviorIgnoresCycle;
- view=[[SharpView alloc]initWithFrame:NSMakeRect(0,20,126,135)]; view.imageScaling=NSImageScaleProportionallyUpOrDown;[win.contentView addSubview:view];
+ view=[[PetView alloc]initWithFrame:NSMakeRect(0,20,126,135)];((PetView*)view).owner=self; view.imageScaling=NSImageScaleProportionallyUpOrDown;[win.contentView addSubview:view];
  zzz=[NSTextField labelWithString:@"Zzz"];zzz.font=[NSFont boldSystemFontOfSize:15];zzz.textColor=[NSColor colorWithCalibratedRed:.53 green:.46 blue:.67 alpha:1];[zzz sizeToFit];[win.contentView addSubview:zzz];
  guest=[[NSWindow alloc]initWithContentRect:NSMakeRect(0,0,PW/2,PH/2) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
  guest.opaque=NO;guest.backgroundColor=NSColor.clearColor;guest.hasShadow=NO;guest.ignoresMouseEvents=YES;
@@ -197,6 +206,9 @@ static int breathLevel(double elapsed,double period){
   NSMenuItem *m=[cakes.submenu addItemWithTitle:flavors[i] action:@selector(selectCake:) keyEquivalent:@""];
   m.tag=i;m.target=self;m.state=i==cakeStyle;
  }
+ loginItem=[menu addItemWithTitle:@"登录时启动 EvE" action:@selector(toggleLogin:) keyEquivalent:@""];
+ loginItem.target=self;menu.delegate=self;
+ [self menuNeedsUpdate:menu];
  NSMenuItem *settings=[menu addItemWithTitle:@"多久后入睡" action:nil keyEquivalent:@""];settings.submenu=[NSMenu new];delay=180;
  for(NSNumber *s in @[@10,@60,@180,@300]){int v=s.intValue;NSMenuItem *m=[settings.submenu addItemWithTitle:v<60?@"10 秒":[NSString stringWithFormat:@"%d 分钟",v/60] action:@selector(choose:) keyEquivalent:@""];m.tag=v;m.target=self;m.state=v==180;}
  [menu addItem:NSMenuItem.separatorItem];[menu addItemWithTitle:@"退出独立版 EvE" action:@selector(terminate:) keyEquivalent:@"q"].target=NSApp;
@@ -225,15 +237,15 @@ static int breathLevel(double elapsed,double period){
  BOOL onButton=!toggle.hidden&&(NSPointInRect(m,area)||NSPointInRect(loc,pawButton.frame)||NSPointInRect(loc,cake.frame));
  BOOL bridge=!toggle.hidden&&NSPointInRect(loc,NSMakeRect(15,25,96,14));
  if(overCat||onButton||bridge||(!toggle.hidden&&NSPointInRect(loc,NSMakeRect(15,0,96,28))))hoverUntil=time+.16;
- BOOL nearButton=actions.shown||time<hoverUntil;
+ BOOL nearButton=state!=Held&&(actions.shown||time<hoverUntil);
  toggle.hidden=!nearButton;pawButton.hidden=!nearButton;cake.hidden=!nearButton;
- win.ignoresMouseEvents=!onButton;
+ win.ignoresMouseEvents=!(pressed||onButton||(!together&&overCat));
  if(together){[self partyTick];return;}
  if(!preview){
   if(state==Asleep && moved && md<205)[self change:Waking];
   if(state==Asleep&&pending)[self change:Waking];
   if(state==Idle){
-   if(moved&&md<205)idleTime=time;
+   if(pressed||actions.shown||(moved&&md<205))idleTime=time;
    if(pending&&!paused)[self startTrip];
    else if(time-idleTime>=delay)[self change:Settling];
   }
@@ -259,6 +271,9 @@ static int breathLevel(double elapsed,double period){
   }
  }
  int k=7;double elapsed=time-start;zzz.hidden=YES;
+ if((state==LandingPose&&elapsed>=.53)||(state==Petting&&elapsed>=1.31)||(state==Flicking&&elapsed>=1.08)){
+  [self change:Idle];elapsed=0;
+ }
  if(state==Showcase){
   const Step *p=acts[choice];
   double ms=MAX(0,elapsed)*1000;
@@ -276,7 +291,17 @@ static int breathLevel(double elapsed,double period){
   k=SleepStart+5*breathLevel(elapsed,4)+breathLevel(elapsed-.28,4);double u=fmod(elapsed,2.8)/2.8;zzz.hidden=NO;zzz.alphaValue=sin(M_PI*u);[zzz setFrameOrigin:NSMakePoint(dir>0?91:12,98+26*u)];
  }
  if(state==Idle && k==7){int phase=(int)(MAX(0,elapsed)*12)%60;if(phase>=54)k=33+phase-54;}
- if(state==Idle){
+ double untilNap=delay-(time-idleTime);
+ if(state==Held){
+  [self showDaily:Carry elapsed:elapsed side:drift*exp(-7*MAX(0,time-dragTime))];
+ }else if(state==LandingPose||state==Petting||state==Flicking){
+  double lean=state==Petting?limit(((m.x-pos.x)*dir-8)/15.,-1,1):contactSide;
+  if(fabs(lean)<.22)lean=contactSide*.22;
+  [self showDaily:state==LandingPose?Land:state==Petting?Rub:Swish elapsed:elapsed side:lean];
+ }else if(state==Idle&&untilNap<=3.4&&untilNap>0){
+  if(untilNap>1.8)[self showDaily:Peek elapsed:3.4-untilNap side:0];
+  else [self showDaily:Yawn elapsed:1.8-untilNap side:0];
+ }else if(state==Idle){
   double ex=(m.x-pos.x)*dir-8,ey=pos.y+6-m.y;
   if(hypot(ex-aimX,ey-aimY)>24){aimX=ex;aimY=ey;}
   ex=aimX;ey=aimY;
