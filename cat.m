@@ -29,7 +29,7 @@ static int breathLevel(double elapsed,double period){
 #include "party.h"
 @interface Kitty : NSObject <NSApplicationDelegate,PetInput,NSMenuDelegate> {
  NSMenuItem *loginItem;
- BOOL pressed,pawVisible;
+ BOOL pressed,handVisible;
  NSButton *quitButton;
  Daily tap;
  NSPoint pressPoint,originPos;
@@ -259,11 +259,10 @@ static int breathLevel(double elapsed,double period){
  BOOL nearButton=state!=Held&&(actions.shown||time<hoverUntil);
  toggle.hidden=!nearButton;pawButton.hidden=!nearButton;cake.hidden=quitButton.hidden=!nearButton;
  win.ignoresMouseEvents=!(pressed||onButton||(!together&&overCat));
- BOOL pet=!together&&!actions.shown&&!onButton&&overCat&&state!=Held&&state!=Settling&&state!=Asleep&&
-          (pressed?tap==Rub:([self touchAt:loc]==Rub||state==Petting));
+ BOOL pet=!together&&!actions.shown&&!onButton&&overCat;
  if(pet)[petCursor() set];
- else if(pawVisible&&NSCursor.currentCursor==petCursor())[NSCursor.arrowCursor set];
- pawVisible=pet;
+ else if(handVisible&&NSCursor.currentCursor==petCursor())[NSCursor.arrowCursor set];
+ handVisible=pet;
  if(together){[self partyTick];return;}
  if(!preview){
   if(state==Asleep && moved && md<205)[self change:Waking];

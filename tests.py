@@ -11,7 +11,7 @@ s=s.replace('[win orderFrontRegardless];','''NSPoint home=pos;
   assert(!pawButton.hidden&&!toggle.hidden);
   assert(quitButton.image&&!quitButton.hidden&&quitButton.target==NSApp&&quitButton.action==@selector(terminate:));
   fake=[win convertPointToScreen:NSMakePoint(109,14)];clockTime+=.04;[self tick];
-  assert(!win.ignoresMouseEvents && !pawVisible && [win.contentView hitTest:NSMakePoint(109,14)]==quitButton);
+  assert(!win.ignoresMouseEvents && !handVisible && [win.contentView hitTest:NSMakePoint(109,14)]==quitButton);
   assert(cake.image && !cake.hidden && cake.title.length==0);
   fake=[win convertPointToScreen:NSMakePoint(78,14)];clockTime+=.04;[self tick];
   assert(!win.ignoresMouseEvents);

@@ -21,8 +21,10 @@
    if(flip)p.x=126-p.x;
    fake=[win convertPointToScreen:p];clockTime+=.05;[self tick];
    assert(!win.ignoresMouseEvents && [win.contentView hitTest:p]==view);
-   assert(pawVisible==(i==0));
-   if(pawVisible)assert(NSCursor.currentCursor==petCursor());
+   assert(handVisible && NSCursor.currentCursor==petCursor());
+   fake=[win convertPointToScreen:NSMakePoint(3,148)];clockTime+=.02;[self tick];
+   assert(!handVisible && NSCursor.currentCursor!=petCursor());
+   fake=[win convertPointToScreen:p];clockTime+=.02;[self tick];
    #define CLICK_EVENT(kind,pt) [NSEvent mouseEventWithType:kind location:pt modifierFlags:0 timestamp:clockTime windowNumber:win.windowNumber context:nil eventNumber:1 clickCount:1 pressure:1]
    [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseDown,p)];
    assert(pressed);
