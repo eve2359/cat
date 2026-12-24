@@ -47,14 +47,14 @@ static void verifyTracking(void){
    assert(!memcmp(peak,stage,sizeof stage));
   }
   if(i>=80&&i<=163){
-   // Two light socks, with no third foot from the seated frame.
+   // One visible rear paw and exactly two extended front paws.
    int socks=0;BOOL white=NO;
    for(int x=45;x<155;x++){
     BOOL next=stage[22+194][16+x].r>170;
     if(next&&!white)socks++;
     white=next;
    }
-   assert(socks==2);
+   assert(socks==3);
   }
   if(i>=90&&i<=152){
    for(int x=95;x<=129;x+=34)assert(stage[22+195][16+x].a);
@@ -66,6 +66,27 @@ static void verifyTracking(void){
   }
   memcpy(prev,stage,sizeof stage);
  }}
+ // Both ends of the release must agree with the adjacent renderers.
+ tailPhase=chestLift=0;
+ wakeFrame(5.45-1e-6,NO,(Fold){6},0,0);
+ memcpy(prev,stage,sizeof stage);
+ wakeFrame(5.45,NO,(Fold){6},0,0);
+ assert(!memcmp(prev,stage,sizeof stage));
+ for(int frame=159;frame<=391;frame++){@autoreleasepool{
+  wakeFrame(frame/60.,NO,(Fold){6},0,0);
+  for(int y=186;y<201;y++)for(int x=76;x<86;x++)
+   assert(!memcmp(&stage[22+y][16+x],&atlas[y][x],sizeof(Pixel)));
+ }}
+ fprintf(stderr,"PASS planted hind paw through stretch and release\n");
+ int releases=0;
+ for(int i=1;i<=60;i++){@autoreleasepool{
+  wakeFrame(5.45+i/60.,NO,(Fold){6},0,0);
+  if(memcmp(prev,stage,sizeof stage))releases++;
+  memcpy(prev,stage,sizeof stage);
+ }}
+ lookingFrame((Focus){0},NO);
+ assert(!memcmp(prev,stage,sizeof stage)&&releases>30);
+ fprintf(stderr,"PASS stretch to tracking, %d release steps\n",releases);
  assert(unfoldSteps>45&&stretchSteps>50&&changes>85);fprintf(stderr,"PASS wake motion %d distinct steps\n",changes);
  fprintf(stderr,"PASS downward gaze, eye lead, turn through center, both facings at 30/60/120 Hz\n");
 }

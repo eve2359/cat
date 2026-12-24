@@ -14,7 +14,7 @@ int main(int argc,char **argv){@autoreleasepool{
  for(int i=0;i<(duration[id]+1.2)*30;i++){@autoreleasepool{
   double t=i/30.-.42;NSBitmapImageRep *b=nil;
   if(t<0)b=id==6?sprite(15,0):id==5?dailyFrame(Carry,0,0,0):sprite(7,0);
-  else if(t>=duration[id])b=sprite(id==3?15:7,0);
+  else if(t>=duration[id])b=id==6?lookingFrame((Focus){0},NO):sprite(id==3?15:7,0);
   else switch(id){
    case 0:b=dailyFrame(Rub,t,1,0);break;
    case 1:b=dailyFrame(Swish,t,1,0);break;

@@ -301,7 +301,7 @@ static int breathLevel(double elapsed,double period){
   if(elapsed>=settleTime){[self change:Asleep];preview=NO;k=SleepStart;}
  }else if(state==Waking){
   if(elapsed>=wakeTime){
-   [self change:Idle];elapsed=0;focus=(Focus){.yaw=1,.eyeX=1};
+   [self change:Idle];elapsed=0;focus=(Focus){0};
   }
  }else if(state==Stopping){
   const Step *p=braking?brakeRun:stopRun;

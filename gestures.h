@@ -50,12 +50,17 @@ static void stretch(double phase,double press){
   double w=fmax(fmin(1.,fmax(0.,(119.-v)/26)),fmin(1.,fmax(0.,(u-62.)/20)));
   if(v>155)w*=fmax(0.,(187.-v)/32.);
   int src=y+lround(amount*w);
-  // Cover the old socks in source coordinates, before the torso rises.
+  // The hind paw stays planted beneath the moving near wrist.
+  if(u<96&&v>=184){
+   stage[y][x]=base[y][x];
+   continue;
+  }
+  // Cover only the seated forelegs before the torso rises.
   // The moving arms below replace them at full width throughout the reach.
   int row=src-22;
-  if(row>=163&&row<204&&u>=69&&u<146){
+  if(row>=163&&row<204&&u>=90&&u<146){
    int edge=195-MAX(0,(91-u)/6)-MAX(0,(u-128)/2);
-   int top=u<75?188:u<81?186:u<88?184:u<92?181:u<96?175:u<108?165:u<117?169:u<124?165:172;
+   int top=u<92?181:u<96?175:u<108?165:u<117?169:u<124?165:172;
    if(row>=top){
     int c=row>=edge-4||u>138?ink:u<92||u>128?darkCoat:fur;
     if(row<edge && base[src][x].a)stage[y][x]=(Pixel){c>>16,c>>8,c,255};
@@ -67,7 +72,7 @@ static void stretch(double phase,double press){
  // Forward weight straightens both wrists; the toes splay as the cat presses down.
  int load=lround(phase<=1?phase:(phase+1)/2);
  for(int j=0;j<2;j++){
-  int groundX=j?124+load:101-load;
+  int groundX=j?124+load:103-load;
   groundX=lround(groundX*press+(j?123:103)*(1-press));
   int elbowX=(j?128:94)+(j?-1:1)*lround(phase-3);
   elbowX=lround(elbowX*press+(j?121:100)*(1-press));
