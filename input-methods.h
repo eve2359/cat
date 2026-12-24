@@ -1,13 +1,16 @@
+-(Daily)touchAt:(NSPoint)local {
+ double x=local.x*W/126.,y=H-(local.y-20)*H/135.-22;
+ x=(dir<0?W-x:x)-16;
+ if(y>=114 && x<66)return Swish;
+ else if(y<=124 && x>38)return Rub;
+ else return Peek;
+}
 -(void)pressAt:(NSPoint)m {
  if(together||actions.shown)return;
  NSPoint local=[win convertPointFromScreen:m];
- double x=local.x*W/126.,y=H-(local.y-20)*H/135.-22;
- x=(dir<0?W-x:x)-16;
- if(y>=114 && x<66)tap=Swish;
- else if(y<=124 && x>38)tap=Rub;
- else tap=Peek;
+ tap=[self touchAt:local];
  if(state==Asleep||state==Settling)tap=Peek;
- contactSide=x<108?-1:1;
+ contactSide=(dir<0?126-local.x:local.x)*W/126.<124?-1:1;
  pressed=YES;pressPoint=lastDrag=m;originPos=pos;dragTime=idleTime=now();
  pending=braking=NO;speed=0;
  if(state==Running||state==Stopping)[self change:Idle];
