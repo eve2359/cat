@@ -50,21 +50,34 @@ static void stretch(double phase,double press){
   double w=fmax(fmin(1.,fmax(0.,(119.-v)/26)),fmin(1.,fmax(0.,(u-62.)/20)));
   if(v>155)w*=fmax(0.,(187.-v)/32.);
   int src=y+lround(amount*w);
+  // Cover the old socks in source coordinates, before the torso rises.
+  // The moving arms below replace them at full width throughout the reach.
+  int row=src-22;
+  if(row>=163&&row<204&&u>=69&&u<146){
+   int edge=195-MAX(0,(91-u)/6)-MAX(0,(u-128)/2);
+   int top=u<75?188:u<81?186:u<88?184:u<92?181:u<96?175:u<108?165:u<117?169:u<124?165:172;
+   if(row>=top){
+    int c=row>=edge-4||u>138?ink:u<92||u>128?darkCoat:fur;
+    if(row<edge && base[src][x].a)stage[y][x]=(Pixel){c>>16,c>>8,c,255};
+    continue;
+   }
+  }
   if(src>=0&&src<H)stage[y][x]=base[src][x];
  }
  // Forward weight straightens both wrists; the toes splay as the cat presses down.
  int load=lround(phase<=1?phase:(phase+1)/2);
  for(int j=0;j<2;j++){
   int groundX=j?124+load:101-load;
-  if(press<=0)continue;
+  groundX=lround(groundX*press+(j?123:103)*(1-press));
   int elbowX=(j?128:94)+(j?-1:1)*lround(phase-3);
+  elbowX=lround(elbowX*press+(j?121:100)*(1-press));
   for(int pass=0;pass<2;pass++)for(int t=0;t<14;t++){
-   int py=lround(188-press*(20+amount)*(13-t)/13);
-   int px=groundX+lround(press*(elbowX-groundX)*(13-t)/13);
-   int r=MAX(1,lround((pass?6:9)*sqrt(press)));
+   int py=lround(188-(20+amount)*(13-t)/13);
+   int px=groundX+lround((elbowX-groundX)*(13-t)/13);
+   int r=pass?6:9;
    oval(px,py,r,r,pass?(t<3?pink:cream):ink);
   }
-  int w=lround((8+load)*press);
+  int w=8+lround(load*press);
   for(int dy=0;dy<=12;dy+=2){
    int span=w-(dy==0?5:dy==2||dy==12?2:0);
    for(int dx=-span;dx<=span;dx++){

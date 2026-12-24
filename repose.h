@@ -59,26 +59,15 @@ static void restPose(double n,double tuck,double curve,double lift,double curlLi
    int r=pass?9:12;
    oval(u,v,r,r,!pass?ink:i>=11?cream:p?darkCoat:fur);
   }
-  pad(x,188);
+
  }
- // Tapered bib and a knot with two independently drawn ribbon ends.
- int ax=113-lround(2*n+tuck/3),ay=125+lround(8*n);
- for(int j=0;j<10;j++){
-  int w=10-j+(j<3?0:j%2);
-  if(ay+j*3>185)break;
-  for(int i=-w;i<=w;i++)block(ax+3*i,ay+3*j,abs(i)==w?pink:cream);
+ // Carry the seated ruff and bow down intact, behind the tucked toes.
+ for(int x=74;x<149;x++){
+  int end=x<80?143:x<87?148:x<96?153:x<102?158:x<108?162:
+          x<116?169:x<121?165:x<128?162:x<136?155:x<145?151:143;
+  part(0,2,x,120,x+1,MIN(end,184-hy),hx,hy);
  }
- for(int i=-7;i<7;i++){
-  block(ax+3*i,ay-3,ink);block(ax+3*i,ay,0x852337);block(ax+3*i,ay+3,ink);
- }
- for(int p=-1;p<=1;p+=2)for(int j=1;j<=5;j++){
-  int xx=ax+p*(j<3?3:6)-lround(n*j/4);
-  for(int i=-1;i<=1;i++)block(xx+i*3,ay+j*3,abs(i)==1?0x451826:0x982d48);
- }
- oval(ax,ay+1,5,5,ink);oval(ax,ay+1,3,3,0xe6a749);block(ax-1,ay-2,0xffdc85);
- // Keep the collar attached as the chin lifts off the chest.
- for(int row=118+hy;row<ay-2;row++)
-  part(0,2,88,120,132,121,hx,row-120);
+ for(int p=0;p<2;p++)pad(99+lround(4*n-tuck/3)+27*p,188);
  part(0,2,48,0,171,116,hx,hy);
  part(0,2,71,116,171,120,hx,hy);
 }

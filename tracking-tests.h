@@ -46,6 +46,16 @@ static void verifyTracking(void){
    pose(145,NO);
    assert(!memcmp(peak,stage,sizeof stage));
   }
+  if(i>=80&&i<=163){
+   // Two light socks, with no third foot from the seated frame.
+   int socks=0;BOOL white=NO;
+   for(int x=45;x<155;x++){
+    BOOL next=stage[22+194][16+x].r>170;
+    if(next&&!white)socks++;
+    white=next;
+   }
+   assert(socks==2);
+  }
   if(i>=90&&i<=152){
    for(int x=95;x<=129;x+=34)assert(stage[22+195][16+x].a);
   }
