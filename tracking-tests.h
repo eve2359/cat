@@ -24,6 +24,12 @@ static void verifyTracking(void){
  int changes=0;static Pixel prev[H][W];
  for(int i=0;i<155;i++){@autoreleasepool{
   wakeFrame(i/30.,NO,6,0,0);
+  if(i>=68){
+   for(int y=172;y<201;y++)for(int x=31;x<150;x++)
+    assert(!memcmp(&stage[22+y][16+x],&prev[22+y][16+x],sizeof(Pixel)));
+   for(int y=121;y<173;y++)for(int x=25;x<64;x++)
+    assert(!memcmp(&stage[22+y][16+x],&prev[22+y][16+x],sizeof(Pixel)));
+  }
   if(memcmp(prev,stage,sizeof stage))changes++;
   memcpy(prev,stage,sizeof stage);
  }}

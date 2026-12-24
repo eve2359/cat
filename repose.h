@@ -13,10 +13,12 @@ static void toe(int x,int y){
  static const char *rows[]={"..####..",".#swww#.","#swwwww#","#pwwwww#","#pswpws#",".#pppp#.","..####.."};
  for(int j=0;j<7;j++)for(int i=0;i<8;i++)napPixel(x-12+i*3,y-9+j*3,rows[j][i]);
 }
-static void restPose(double n,double tuck,double curve,double lift,double curlLift){
+static void foldedPose(double n,double tuck,double curve,double lift,double curlLift,BOOL waking){
  double fold=n/6,open=1-fold;
  int hx=lround(5*n-tuck),hy=lround(10*n-lift*.38);
- int rear=lround(77-24*fold);
+ double q=MIN(1.,MAX(0.,(.54-fold)/.39));
+ double align=waking?q*q*(3-2*q):0;
+ int rear=lround(77-24*fold+9*align);
  // Use the original hooked tail so its white marking and the dark edge
  // stay intact even when the tip moves independently of the back.
  int shift=lround(-32*fold+curve*.95);
@@ -53,7 +55,7 @@ static void restPose(double n,double tuck,double curve,double lift,double curlLi
  for(int j=0;j<22;j++){
   int row=132+3*j+lround((16*open-lift)*(21-j)/21.);
   for(int i=0;body[j][i];i++){
-   int x=rear-39+3*i+lround(open*(10-i*.97));
+   int x=rear-39+3*i+lround(open*(10-i*.97)+align*(5-i*.43));
    char c=body[j][i];
    napPixel(x,row,c);
    if(j<21&&lround((16*open-lift)*(20-j)/21.)>row-132-3*j)napPixel(x,row+1,c);
@@ -66,7 +68,7 @@ static void restPose(double n,double tuck,double curve,double lift,double curlLi
   for(int y=top;y<193;y++){
    double u=MIN(1.,(y-top)/(187.-top));
    int mid=x-lround(fold*(1-u)*26);
-   int width=12-(y<top+3?3:0);
+   int width=12-(y<top+3?3:0)-lround(2*align);
    for(int i=-width;i<width;i+=3){
     int sock=165+lround(10*fold)+(i<-6?5:i>5?3:0);
     char c=i==-width||i>=width-3?'#':y<sock?(p?'d':'f'):i< -3?'p':'w';
@@ -97,13 +99,16 @@ static void restPose(double n,double tuck,double curve,double lift,double curlLi
    double phase[]={.09,.145,.20,.175};
    int joint[]={120,141,158,152};
    if(fold>phase[region]||y<joint[region])continue;
-   int slide=round(fold*(region==0?-32:region==1?-14:region==2?11:16));
+   int slide=waking?0:round(fold*(region==0?-32:region==1?-14:region==2?11:16));
    stage[22+y][16+x]=atlas[y][384+x-slide];
   }
  }
 
 }
 
+static void restPose(double n,double tuck,double curve,double lift,double curlLift){
+ foldedPose(n,tuck,curve,lift,curlLift,NO);
+}
 static void resting(int k,int lift,int curlLift){
  restPose(k>=15?6:k-9,k==20?15:k==19?6:0,k==20?8:k==19?4:0,lift,curlLift);
 }
