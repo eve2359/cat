@@ -16,11 +16,18 @@
 V12.5 使用本地临时签名，未经 Apple 公证。若提示 Apple 无法验证 EvE 是否含有恶意软件，请先点 **Done（完成）**。只有确认下载来源可信、文件未被修改，且愿意承担风险时，才按以下步骤为 EvE 单独放行。
 
 1. 尝试打开后的一小时内，进入 **系统设置 → 隐私与安全性**（System Settings → Privacy & Security）。
-2. 在「安全性」下找到 EvE，点击 **仍要打开（Open Anyway）**，按系统提示确认身份并打开。
+2. 在「安全性」下找到 EvE，点击 **仍要打开（Open Anyway）**。如果没看到这个按钮，先重新双击一次 EvE，再回到设置查看。
 
    <img src="./docs/eve-open-anyway.png" width="499" alt="macOS 隐私与安全性设置中，红色箭头指向 EvE 旁的 Open Anyway 按钮">
 
-3. 以后可直接双击同一份 EvE。如果没有看到按钮，先重新双击一次应用，再回到设置查看。
+3. 如果弹出 **Open “EvE”?**，请先看清按钮文字。确认来源可信且文件未被修改后，点击中间的 **Open Anyway（仍要打开）**，按系统提示确认身份。
+
+   - 顶部蓝色的 **Move to Trash（移到废纸篓）** 会把 EvE 移到废纸篓。
+   - 如果不确定文件来源，点底部的 **Done（完成）** 关闭弹窗，保留应用但暂不打开。
+
+   <img src="./docs/eve-confirm-open.png" width="340" alt="打开 EvE 的确认窗口，中间是 Open Anyway，上方是 Move to Trash，下方是 Done">
+
+4. 成功打开后，以后可直接双击同一份 EvE。
 
 若系统提示应用「将损坏你的电脑」或「已损坏」，请停止打开。详见 [Apple 的安全说明](https://support.apple.com/zh-cn/102445) 和 [首次打开指南](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。
 
