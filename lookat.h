@@ -25,7 +25,7 @@ static void seatedBase(void){
  }
  part(0,0,87,124,135,132,0,0);
 }
-static void lookAtRaised(int idx,int lift){
+static void tiltedFace(int idx,int lift,double pitch,double offset){
  static Pixel face[126][192];
  int cell=blinkFrame;
  part(0,0,0,0,192,125,0,0);
@@ -34,13 +34,14 @@ static void lookAtRaised(int idx,int lift){
  for(int y=0;y<125;y++)memcpy(face[y],&stage[y+22][16],192*sizeof(Pixel));
  memset(stage,0,sizeof(stage));
  seatedBase();
- double angle=headY*.039, c=cos(angle),s=sin(angle);
+ double angle=pitch*.039, c=cos(angle),s=sin(angle);
  for(int y=6;y<=150;y++)for(int x=14;x<=188;x++){
-  double dx=x-110-headX*.65,dy=y+lift-120-(headLeft?-headY:headY)/2;
+  double dx=x-110-headX*.65,dy=y+lift-120-offset;
   int u=lround(c*dx+s*dy),v=lround(-s*dx+c*dy)+120;
   int fx=108+(headLeft?-u:u);
   if(fx>=43&&fx<168&&v>=28&&v<123 && !(v>=119&&fx<71))put(x+16,y+22,face[v][fx]);
  }
 }
+static void lookAtRaised(int idx,int lift){tiltedFace(idx,lift,headY,(headLeft?-headY:headY)/2);}
 static void lookAt(int idx){lookAtRaised(idx,0);}
 #include "tracking.h"

@@ -35,11 +35,14 @@ static void gesture(int k){
  }
 }
 // Shoulder, collar and head rise together; the planted toes stay at y=197.
-static void pushUp(int k){
- int phase=k==22?3:k==23?5:k==24?7:k-138;
- int lift[]={-2,-5,-3,0,3,6,9,12};
- int amount=lift[phase];
- seatedHead(phase<3?1:-(phase-3),0,2);
+static void stretch(double phase,double press){
+ static const int lift[]={-2,-5,-3,0,3,6,9,12};
+ int i=MIN(6,(int)phase);
+ double amount=press*(lift[i]+(phase-i)*(lift[i+1]-lift[i]));
+ headLeft=NO;headX=0;blinkFrame=2;
+ double pitch=press*MIN(1.,3-phase);
+ tiltedFace(20,0,pitch,pitch/2);
+ blinkFrame=0;
  static Pixel base[H][W];memcpy(base,stage,sizeof(stage));
  memset(stage,0,sizeof(stage));
  for(int y=0;y<H;y++)for(int x=0;x<W;x++){
@@ -50,17 +53,18 @@ static void pushUp(int k){
   if(src>=0&&src<H)stage[y][x]=base[src][x];
  }
  // Forward weight straightens both wrists; the toes splay as the cat presses down.
- int load=phase<=1?phase:MIN(4,(phase+1)/2);
+ int load=lround(phase<=1?phase:(phase+1)/2);
  for(int j=0;j<2;j++){
   int groundX=j?124+load:101-load;
-  int elbowX=(j?128:94)+(j?-1:1)*(phase-3);
+  if(press<=0)continue;
+  int elbowX=(j?128:94)+(j?-1:1)*lround(phase-3);
   for(int pass=0;pass<2;pass++)for(int t=0;t<14;t++){
-   int py=168-amount+(20+amount)*t/13;
-   int px=elbowX+(groundX-elbowX)*t/13;
-   int r=pass?6:9;
+   int py=lround(188-press*(20+amount)*(13-t)/13);
+   int px=groundX+lround(press*(elbowX-groundX)*(13-t)/13);
+   int r=MAX(1,lround((pass?6:9)*sqrt(press)));
    oval(px,py,r,r,pass?(t<3?pink:cream):ink);
   }
-  int w=8+load;
+  int w=lround((8+load)*press);
   for(int dy=0;dy<=12;dy+=2){
    int span=w-(dy==0?5:dy==2||dy==12?2:0);
    for(int dx=-span;dx<=span;dx++){
@@ -71,3 +75,4 @@ static void pushUp(int k){
   }
  }
 }
+static void pushUp(int k){stretch(k==22?3:k==23?5:k==24?7:k-138,1);}
