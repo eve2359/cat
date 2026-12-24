@@ -41,6 +41,16 @@ static void tail(int curl,int drop){
 #include "repose.h"
 #include "gestures.h"
 static int chestLift;
+static void breatheChest(void){
+  if(chestLift){
+   int h=lround(.5*chestLift),rib=lround(.75*chestLift);
+   for(int y=0;y<191;y++)for(int x=0;x<W;x++){
+    int dy=y<138&&(x>89||y<128)?h:0;
+    if(y>=138&&x>89)dy=y<147?h:lround(rib*fmin(1.,(191-y)/19.));
+    if(dy)stage[y][x]=stage[y+dy][x];
+   }
+  }
+}
 static void pose(int k,BOOL left){
  memset(stage,0,sizeof(stage));
  int ribLift=0;
@@ -71,14 +81,7 @@ static void pose(int k,BOOL left){
  }
  if(k>=GazeStart){
   lookAt(k-GazeStart);
-  if(chestLift){
-   int h=lround(.5*chestLift),rib=lround(.75*chestLift);
-   for(int y=0;y<191;y++)for(int x=0;x<W;x++){
-    int dy=y<138&&(x>89||y<128)?h:0;
-    if(y>=138&&x>89)dy=y<147?h:lround(rib*fmin(1.,(191-y)/19.));
-    if(dy)stage[y][x]=stage[y+dy][x];
-   }
-  }
+  breatheChest();
   return;
  }
  if(k==7||k>=33){part(0,k==7?0:k-33,0,0,192,208,0,0);return;}
@@ -116,5 +119,11 @@ static NSBitmapImageRep *settleFrame(double t,BOOL left){
  double tuck=smoothStep((t-2.86)/.73)*(1-smoothStep((t-3.62)/.91));
  double sweep=smoothStep((t-2.72)/.88)*(1-smoothStep((t-3.60)/1.04));
  restPose(6*down,10*tuck,3.7*sweep,0,0);
+ return stageBitmap(left);
+}
+
+static NSBitmapImageRep *lookingFrame(Focus f,BOOL left){
+ memset(stage,0,sizeof stage);
+ aimHead(f);breatheChest();
  return stageBitmap(left);
 }

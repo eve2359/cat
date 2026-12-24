@@ -35,7 +35,7 @@ static int breathLevel(double elapsed,double period){
  double contactSide;
   NSButton *cake,*toggle,*pawButton; NSWindow *guest; BOOL together; double partyStart; NSInteger lastFrame; SharpView *partyView; NSPoint savedPos; NSWindow *win; NSImageView *view; NSTextField *zzz; NSStatusItem *status; NSMenuItem *pauseItem; NSPopover *actions; NSInteger choice;
  NSImage *frames[FrameCount][2]; NSPoint pos,prev; int dir,side; Mode state;
- NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; double speed, stride,aimX,aimY,yaw,pitch,gazeX,gazeY,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
+ NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; Focus focus; double speed, stride,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
 }
 @end
 @implementation Kitty
@@ -303,7 +303,7 @@ static int breathLevel(double elapsed,double period){
    tracked=[[NSImage alloc]initWithSize:rep.size];[tracked addRepresentation:rep];
    view.image=tracked;lastKey=key;
   }
-  headLeft=NO;aimX=aimY=yaw=pitch=gazeX=gazeY=0;
+  headLeft=NO;focus=(Focus){0};
  }else if(state==Held){
   advanceSwing(&swing,pos,dir,dt);
   NSBitmapImageRep *rep=swingFrame(elapsed,swing,dir<0);
@@ -318,29 +318,19 @@ static int breathLevel(double elapsed,double period){
   [self showDaily:Peek elapsed:peekTime-untilNap side:0];
  }else if(state==Idle){
   double ex=(m.x-pos.x)*dir-8,ey=pos.y+6-m.y;
-  if(hypot(ex-aimX,ey-aimY)>24){aimX=ex;aimY=ey;}
-  ex=aimX;ey=aimY;
-  double gain=1-exp(-dt*6), turn=1-exp(-dt*3.1);
-  yaw+=(6*tanh(ex/145)-yaw)*turn;
-  pitch+=(5*tanh(ey/160)-pitch)*turn;
-  if(yaw< -2.6)headLeft=YES;else if(yaw>2.6)headLeft=NO;
-  headX=lround(yaw);headY=lround(pitch)*(headLeft?-1:1);
-  gazeX+=(3*tanh(ex/125)-gazeX)*gain;
-  gazeY+=(2*tanh(ey/125)-gazeY)*gain;
-  int idx=7*(2+(int)round(gazeY))+3+(headLeft?-1:1)*(int)round(gazeX);
+  followPointer(&focus,ex,ey,dt);
   blinkFrame=(k==35||k==36)?2:0;
   chestLift=breathLevel(elapsed,3);
-  int key=((((((headX+6)*11+headY+5)*2+headLeft)*3+blinkFrame)*35+idx)*2+(dir<0));
   tailPhase=breathLevel(elapsed-.22,3);
-  key=(key*5+chestLift)*5+tailPhase;
+  int key=focusKey(focus,blinkFrame,dir<0,chestLift,tailPhase);
   if(!tracked || key!=lastKey){
-   NSBitmapImageRep *rep=sprite(GazeStart+idx,dir<0);rep.size=NSMakeSize(112,120);
+   NSBitmapImageRep *rep=lookingFrame(focus,dir<0);rep.size=NSMakeSize(112,120);
    tracked=[[NSImage alloc]initWithSize:rep.size];[tracked addRepresentation:rep];lastKey=key;
   }
   if(view.image!=tracked)view.image=tracked;
  }else{
   if(view.image!=frames[k][dir<0])view.image=frames[k][dir<0];
-  headLeft=NO;aimX=aimY=yaw=pitch=gazeX=gazeY=0;
+  headLeft=NO;focus=(Focus){0};
  }
  NSPoint at=NSMakePoint(round(pos.x)-63,round(pos.y)-87);
  if(!NSEqualPoints(at,win.frame.origin)){[win setFrameOrigin:at];}

@@ -1,0 +1,25 @@
+static void verifyTracking(void){
+ for(int hz=30;hz<=120;hz*=2){
+  Focus f={.yaw=1,.eyeX=1};
+  int central=0;
+  for(int i=0;i<hz;i++){
+   double prev=f.yaw;
+   followPointer(&f,-450,0,1./hz);
+   assert(f.yaw<=prev&&prev-f.yaw<3.41/hz);
+   if(i==hz/6)assert(f.eyeX<f.yaw);
+   if(fabs(f.yaw)<.25)central++;
+  }
+  assert(central>=4&&f.yaw<-.96);
+  for(int i=0;i<hz;i++)followPointer(&f,0,95,1./hz);
+  assert(fabs(f.yaw)<.01&&f.pitch>.85&&f.eyeY>.85);
+ }
+ for(int k=-20;k<=20;k++)for(int p=-1;p<=1;p++){@autoreleasepool{
+  Focus f={.yaw=k/20.,.eyeX=k/20.,.pitch=p,.eyeY=p};
+  blinkFrame=k%5==0?2:0;
+  NSBitmapImageRep *a=lookingFrame(f,NO),*b=lookingFrame(f,YES);
+  Pixel *l=(Pixel *)a.bitmapData,*r=(Pixel *)b.bitmapData;
+  for(int y=0;y<H;y++)for(int x=0;x<W;x++)assert(!memcmp(l+y*W+x,r+y*W+W-1-x,sizeof(Pixel)));
+ }}
+ blinkFrame=0;
+ fprintf(stderr,"PASS downward gaze, eye lead, turn through center, both facings at 30/60/120 Hz\n");
+}

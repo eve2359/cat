@@ -1,14 +1,7 @@
 static int headX,headY,blinkFrame;
 static BOOL headLeft;
 static int tailPhase;
-static void lookAtRaised(int idx,int lift){
- static Pixel face[126][192];
- int cell=blinkFrame;
- part(0,0,0,0,192,125,0,0);
- if(cell)part(0,cell,79,76,147,98,0,0);
- if(!cell)gaze(idx);
- for(int y=0;y<125;y++)memcpy(face[y],&stage[y+22][16],192*sizeof(Pixel));
- memset(stage,0,sizeof(stage));
+static void seatedBase(void){
  // Keep the stationary tail and torso separate from the original jaw.
  part(0,0,0,119,64,124,0,0);
  part(0,0,0,124,73,130,0,0);
@@ -31,6 +24,17 @@ static void lookAtRaised(int idx,int lift){
   }
  }
  part(0,0,87,124,135,132,0,0);
+}
+#include "tracking.h"
+static void lookAtRaised(int idx,int lift){
+ static Pixel face[126][192];
+ int cell=blinkFrame;
+ part(0,0,0,0,192,125,0,0);
+ if(cell)part(0,cell,79,76,147,98,0,0);
+ if(!cell)gaze(idx);
+ for(int y=0;y<125;y++)memcpy(face[y],&stage[y+22][16],192*sizeof(Pixel));
+ memset(stage,0,sizeof(stage));
+ seatedBase();
  double angle=headY*.039, c=cos(angle),s=sin(angle);
  for(int y=6;y<=150;y++)for(int x=14;x<=188;x++){
   double dx=x-110-headX*.65,dy=y+lift-120-(headLeft?-headY:headY)/2;
