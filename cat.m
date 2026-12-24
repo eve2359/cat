@@ -248,21 +248,14 @@ static int breathLevel(double elapsed,double period){
  NSRect area=[win convertRectToScreen:toggle.frame];
  NSPoint loc=[win convertPointFromScreen:m];
  BOOL overCat=together&&NSPointInRect(loc,NSMakeRect(14,28,98,102));
- if(!together && view.image && NSPointInRect(loc,view.frame)){
-  NSBitmapImageRep *rep=(NSBitmapImageRep *)view.image.representations.firstObject;
-  int px=(int)(loc.x*W/126.0),py=H-1-(int)((loc.y-20)*H/135.0);
-  if(px>=0&&px<W&&py>=0&&py<H)overCat=rep.bitmapData[py*rep.bytesPerRow+4*px+3]>40;
- }
+ if(!together)overCat=[self catPixelAt:loc];
  BOOL onButton=!toggle.hidden&&(NSPointInRect(m,area)||NSPointInRect(loc,pawButton.frame)||NSPointInRect(loc,cake.frame)||NSPointInRect(loc,quitButton.frame));
  BOOL bridge=!toggle.hidden&&NSPointInRect(loc,NSMakeRect(2,25,121,14));
  if(overCat||onButton||bridge||(!toggle.hidden&&NSPointInRect(loc,NSMakeRect(2,0,121,28))))hoverUntil=time+.16;
  BOOL nearButton=state!=Held&&(actions.shown||time<hoverUntil);
  toggle.hidden=!nearButton;pawButton.hidden=!nearButton;cake.hidden=quitButton.hidden=!nearButton;
  win.ignoresMouseEvents=!(pressed||onButton||(!together&&overCat));
- BOOL pet=!together&&!actions.shown&&!onButton&&overCat;
- if(pet)[petCursor() set];
- else if(handVisible&&NSCursor.currentCursor==petCursor())[NSCursor.arrowCursor set];
- handVisible=pet;
+ [self updateHand:!together&&!actions.shown&&!onButton&&overCat];
  if(together){[self partyTick];return;}
  if(!preview){
   if(state==Asleep && moved && md<205)[self change:Waking];

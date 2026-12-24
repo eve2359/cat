@@ -1,3 +1,18 @@
+-(BOOL)catPixelAt:(NSPoint)loc {
+ if(view.image && NSPointInRect(loc,view.frame)){
+  NSBitmapImageRep *rep=(NSBitmapImageRep *)view.image.representations.firstObject;
+  int px=(int)(loc.x*W/126.0),py=H-1-(int)((loc.y-20)*H/135.0);
+  if(px>=0&&px<W&&py>=0&&py<H)return rep.bitmapData[py*rep.bytesPerRow+4*px+3]>40;
+ }
+ return NO;
+}
+-(void)updateHand:(BOOL)hover {
+ if(pressed)[grabCursor() set];
+ else if(hover)[petCursor() set];
+ else if(handVisible&&(NSCursor.currentCursor==grabCursor()||NSCursor.currentCursor==petCursor()))
+  [NSCursor.arrowCursor set];
+ handVisible=pressed||hover;
+}
 -(Daily)touchAt:(NSPoint)local {
  double x=local.x*W/126.,y=H-(local.y-20)*H/135.-22;
  x=(dir<0?W-x:x)-16;
@@ -10,7 +25,7 @@
  NSPoint local=[win convertPointFromScreen:m];
  tap=[self touchAt:local];
  if(state==Asleep||state==Settling)tap=Peek;
- pressed=YES;pressPoint=m;originPos=pos;idleTime=now();
+ pressed=YES;[self updateHand:YES];pressPoint=m;originPos=pos;idleTime=now();
  contactSide=(dir<0?126-local.x:local.x)*W/126.<124?-1:1;
  pending=braking=NO;speed=0;
  if(state==Running||state==Stopping)[self change:Idle];
@@ -33,6 +48,7 @@
 -(void)releaseAt:(NSPoint)m {
  if(!pressed)return;
  [self moveTo:m];pressed=NO;hoverUntil=0;swing=(Swing){0};idleTime=now();
+ [self updateHand:!together&&!actions.shown&&[self catPixelAt:[win convertPointFromScreen:m]]];
  if(state==Held){[self change:LandingPose];return;}
  if(state==Asleep||state==Settling){preview=NO;[self change:Waking];return;}
  if(tap==Peek)return;

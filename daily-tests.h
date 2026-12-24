@@ -27,16 +27,20 @@
    fake=[win convertPointToScreen:p];clockTime+=.02;[self tick];
    #define CLICK_EVENT(kind,pt) [NSEvent mouseEventWithType:kind location:pt modifierFlags:0 timestamp:clockTime windowNumber:win.windowNumber context:nil eventNumber:1 clickCount:1 pressure:1]
    [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseDown,p)];
-   assert(pressed);
+   assert(pressed&&NSCursor.currentCursor==grabCursor());
+   assert(NSEqualPoints(grabCursor().hotSpot,petCursor().hotSpot));
    if(i==2){
     NSPoint q=NSMakePoint(p.x+44,p.y+30);
     fake=[win convertPointToScreen:q];clockTime+=.04;
     [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseDragged,q)];
     [self tick];
+    assert(NSCursor.currentCursor==grabCursor());
     assert(swing.x*dir<0 && swing.y>0);
     assert(state==Held&&pos.x==home.x+44&&pos.y==home.y+30&&toggle.hidden);
    }
    [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseUp,[win convertPointFromScreen:fake])];
+   assert(NSCursor.currentCursor!=grabCursor());
+   if(i!=2)assert(NSCursor.currentCursor==petCursor());
    assert(!pressed && state==(i==0?Petting:i==1?Flicking:LandingPose));
    for(int j=0;j<85;j++){clockTime+=.04;[self tick];}
    assert(state==Idle && paused);
