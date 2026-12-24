@@ -2,9 +2,9 @@
 
 一只住在 Mac 桌面上的像素猫，支持 macOS 12 及以上版本的 Apple 芯片和 Intel Mac。
 
-[下载 EvE-Mac.zip · V12.6](https://github.com/eve2359/cat/raw/refs/tags/v12.6/EvE-Mac.zip)
+[下载 EvE-Mac.zip · V12.7](https://github.com/eve2359/cat/raw/refs/tags/v12.7/EvE-Mac.zip)
 
-如果下载链接显示 404，请登录有仓库访问权限的 GitHub 账号，再到 [V12.6 文件页](https://github.com/eve2359/cat/blob/v12.6/EvE-Mac.zip) 点击 **Download raw file**。
+如果下载链接显示 404，请登录有仓库访问权限的 GitHub 账号，再到 [V12.7 文件页](https://github.com/eve2359/cat/blob/v12.7/EvE-Mac.zip) 点击 **Download raw file**。
 
 ## 怎么打开和退出
 
@@ -17,7 +17,7 @@
 
 ### 如果看到 “EvE” Not Opened
 
-V12.6 使用本地临时签名，未经 Apple 公证。若提示 Apple 无法验证 EvE 是否含有恶意软件，请先点 **Done（完成）**。只有确认下载来源可信、文件未被修改，且愿意承担风险时，才按以下步骤为 EvE 单独放行。
+V12.7 使用本地临时签名，未经 Apple 公证。若提示 Apple 无法验证 EvE 是否含有恶意软件，请先点 **Done（完成）**。只有确认下载来源可信、文件未被修改，且愿意承担风险时，才按以下步骤为 EvE 单独放行。
 
 1. 尝试打开后的一小时内，进入 **系统设置 → 隐私与安全性**（System Settings → Privacy & Security）。
 2. 在「安全性」下找到 EvE，点击 **仍要打开（Open Anyway）**。如果没看到这个按钮，先重新双击一次 EvE，再回到设置查看。
@@ -31,7 +31,7 @@ V12.6 使用本地临时签名，未经 Apple 公证。若提示 Apple 无法验
 4. 成功打开后，以后可直接双击同一份 EvE。
 
 <details>
-<summary>核对 V12.6 下载包</summary>
+<summary>核对 V12.7 下载包</summary>
 
 如果 ZIP 保存在「下载」文件夹，可在终端运行以下命令，将结果与下方的 SHA-256 比对。校验值一致仅说明文件与本次发布的 ZIP 一致。
 
@@ -39,7 +39,7 @@ V12.6 使用本地临时签名，未经 Apple 公证。若提示 Apple 无法验
 shasum -a 256 ~/Downloads/EvE-Mac.zip
 ```
 
-`2095c99bd07d402d65eec3ad53badf628a77021ae245749dd390e3a50ad1ffd5`
+`7ec5e5281e07aec208aa22e6dbc58537abcd5533593d02aab27ec3ae37b6834b`
 
 </details>
 
