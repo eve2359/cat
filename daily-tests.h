@@ -52,6 +52,39 @@
  assert(state==Idle&&lastKey< -1);int peekKey=lastKey;
  clockTime+=2;[self tick];assert(state==Idle&&lastKey< -1&&lastKey!=peekKey);
  clockTime+=1;[self tick];assert(state==Settling);
+ [self freeze:nil];assert(!paused);
+ NSPoint away=fake;
+ [self goToClick:away];assert(state==Settling&&!pending);
  clockTime+=7;[self tick];assert(state==Asleep);
+ for(int drag=0;drag<=1;drag++){
+  if(drag){
+   [self change:Settling];preview=YES;
+   clockTime+=settleTime+.1;[self tick];assert(state==Asleep&&!preview);
+  }
+  NSPoint spot=NSMakePoint(84,68);
+  for(int i=0;i<12;i++){
+   fake=[win convertPointToScreen:NSMakePoint(spot.x-55+5*i,spot.y)];
+   clockTime+=.05;[self tick];assert(state==Asleep&&!zzz.hidden);
+  }
+  clockTime+=2;[self tick];
+  assert(state==Asleep&&!win.ignoresMouseEvents&&handVisible);
+  [self goToClick:away];clockTime+=.04;[self tick];
+  assert(state==Asleep&&!pending);
+  [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseDown,spot)];
+  assert(pressed&&state==Asleep);
+  if(drag){
+   spot.x+=24;fake=[win convertPointToScreen:spot];
+   [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseDragged,spot)];
+   clockTime+=.04;[self tick];assert(state==Held&&zzz.hidden);
+  }
+  [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseUp,[win convertPointFromScreen:fake])];
+  assert(state==(drag?LandingPose:Waking));
+  clockTime+=.04;[self tick];assert(zzz.hidden);
+  clockTime+=wakeTime+.1;[self tick];assert(state==Idle&&!pending);
+  assert(pos.x==home.x+24*drag);
+ }
+ [self freeze:nil];assert(paused);
+ pos=home;
+ fprintf(stderr,"PASS sleep ignores hover and desktop clicks, wakes on click or drag\n");
  delay=180;[self change:Idle];clockTime+=.04;[self tick];
  fprintf(stderr,"PASS head, tail, drag, landing, both directions, idle peek/nap\n");

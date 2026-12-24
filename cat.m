@@ -97,6 +97,8 @@ static int breathLevel(double elapsed,double period){
  [toggle setAccessibilityLabel:action];
 }
 -(void)goToClick:(NSPoint)point {
+ // A desktop click must not wake the cat or queue a trip for later.
+ if(state==Settling||state==Asleep)return;
  if(pressed||state==Held||together||paused||preview||actions.shown)return;
  for(NSScreen *screen in NSScreen.screens){
   NSRect f=screen.visibleFrame;
@@ -104,8 +106,7 @@ static int breathLevel(double elapsed,double period){
   halfWidth=NSWidth(screen.frame)*.5;
   target=NSMakePoint(limit(point.x,NSMinX(f)+60,NSMaxX(f)-60),limit(point.y+56,NSMinY(f)+93,NSMaxY(f)-68));
   idleTime=now();pending=YES;
-  if(state==Asleep){[self change:Waking];return;}
-  if(state==Settling||state==Waking)return;
+  if(state==Waking)return;
   [self startTrip];return;
  }
 }
@@ -258,8 +259,6 @@ static int breathLevel(double elapsed,double period){
  [self updateHand:!together&&!actions.shown&&!onButton&&overCat];
  if(together){[self partyTick];return;}
  if(!preview){
-  if(state==Asleep && moved && md<205)[self change:Waking];
-  if(state==Asleep&&pending)[self change:Waking];
   if(state==Idle){
    if(pressed||actions.shown||(moved&&md<205))idleTime=time;
    if(pending&&!paused)[self startTrip];
