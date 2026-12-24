@@ -112,13 +112,18 @@ static NSBitmapImageRep *sprite(int k,BOOL left){
 #include "daily.h"
 
 static const double settleTime=4.65;
-static NSBitmapImageRep *settleFrame(double t,BOOL left){
- if(t<.62)return sprite(t<.25?7:t<.43?8:9,left);
- memset(stage,0,sizeof stage);
+typedef struct {double depth,tuck,sweep;} Fold;
+static Fold sleepFold(double t){
  double down=smoothStep((t-.62)/2.29);
  double tuck=smoothStep((t-2.86)/.73)*(1-smoothStep((t-3.62)/.91));
  double sweep=smoothStep((t-2.72)/.88)*(1-smoothStep((t-3.60)/1.04));
- restPose(6*down,10*tuck,3.7*sweep,0,0);
+ return (Fold){6*down,10*tuck,3.7*sweep};
+}
+static NSBitmapImageRep *settleFrame(double t,BOOL left){
+ if(t<.62)return sprite(t<.25?7:t<.43?8:9,left);
+ memset(stage,0,sizeof stage);
+ Fold pose=sleepFold(t);
+ restPose(pose.depth,pose.tuck,pose.sweep,0,0);
  return stageBitmap(left);
 }
 

@@ -21,7 +21,7 @@ int main(int argc,char **argv){@autoreleasepool{
    case 2:b=dailyFrame(Peek,t,0,0);break;
    case 3:b=sleepAt(t);break;
    case 4:b=dailyFrame(Carry,t,.77*sin(t*2.9),0);break;
-   case 6:b=wakeFrame(t,0,6,0,0);break;
+   case 6:b=wakeFrame(t,0,(Fold){6},0,0);break;
    case 5:b=dailyFrame(Land,t,0,0);break;
   }
   fwrite(b.bitmapData,1,W*H*4,stdout);

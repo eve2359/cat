@@ -22,8 +22,26 @@ static void verifyTracking(void){
  }}
  blinkFrame=0;
  int changes=0;static Pixel prev[H][W];
+ // Interrupt the fold at every frame, including the final chin tuck.
+ for(int i=19;i<140;i++){@autoreleasepool{
+  double t=i/30.;
+  settleFrame(t,NO);
+  memcpy(prev,stage,sizeof stage);
+  wakeFrame(0,NO,sleepFold(t),0,0);
+  assert(!memcmp(prev,stage,sizeof stage));
+  int rear=-lround(27*sleepFold(t).depth/6);
+  for(int y=168;y<=184;y++)for(int x=70;x<=89;x++)
+   assert(!memcmp(&stage[22+y][16+x+rear],&atlas[y][384+x],sizeof(Pixel)));
+ }}
+ for(int b=0;b<=4;b++)for(int c=0;c<=4;c++){@autoreleasepool{
+  pose(SleepStart+5*b+c,NO);
+  memcpy(prev,stage,sizeof stage);
+  wakeFrame(0,NO,(Fold){6},b,c);
+  assert(!memcmp(prev,stage,sizeof stage));
+ }}
+ fprintf(stderr,"PASS continuous fur across interrupted sleep and all breathing frames\n");
  for(int i=0;i<wakeTime*30;i++){@autoreleasepool{
-  wakeFrame(i/30.,NO,6,0,0);
+  wakeFrame(i/30.,NO,(Fold){6},0,0);
   if(i==120){
    // The forehead and the bow rise together at full extension.
    for(int y=60;y<143;y++)for(int x=97;x<128;x++)

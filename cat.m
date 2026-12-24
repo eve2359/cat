@@ -37,7 +37,7 @@ static int breathLevel(double elapsed,double period){
  double contactSide;
   NSButton *cake,*toggle,*pawButton; NSWindow *guest; BOOL together; double partyStart; NSInteger lastFrame; SharpView *partyView; NSPoint savedPos; NSWindow *win; NSImageView *view; NSTextField *zzz; NSStatusItem *status; NSMenuItem *pauseItem; NSPopover *actions; NSInteger choice;
  NSImage *frames[FrameCount][2]; NSPoint pos,prev; int dir,side; Mode state;
- NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; Focus focus; double wakeDepth,wakeBreath,wakeTail; double speed, stride,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
+ NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; Focus focus; Fold wakeStart; double wakeBreath,wakeTail; double speed, stride,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
 }
 @end
 @implementation Kitty
@@ -46,7 +46,7 @@ static int breathLevel(double elapsed,double period){
 -(void)change:(Mode)m {
  double stamp=now(),age=stamp-start;
  if(m==Waking){
-  wakeDepth=state==Settling?6*smoothStep((age-.62)/2.29):6;
+  wakeStart=state==Settling?sleepFold(age):(Fold){6,0,0};
   wakeBreath=state==Asleep?breathLevel(age,4):0;
   wakeTail=state==Asleep?breathLevel(age-.28,4):0;
  }
@@ -324,7 +324,7 @@ static int breathLevel(double elapsed,double period){
  if(state==Settling||state==Waking){
   int key=(state==Waking?-12000000:-10000000)-(int)(MAX(0,elapsed)*45);
   if(key!=lastKey){
-   NSBitmapImageRep *rep=state==Waking?wakeFrame(elapsed,dir<0,wakeDepth,wakeBreath,wakeTail):settleFrame(elapsed,dir<0);
+   NSBitmapImageRep *rep=state==Waking?wakeFrame(elapsed,dir<0,wakeStart,wakeBreath,wakeTail):settleFrame(elapsed,dir<0);
    rep.size=NSMakeSize(112,120);
    tracked=[[NSImage alloc]initWithSize:rep.size];[tracked addRepresentation:rep];
    view.image=tracked;lastKey=key;
