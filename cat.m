@@ -10,6 +10,7 @@
 }
 @end
 #include "interaction.h"
+#include "paw-cursor.h"
 @interface ClickButton:NSButton
 @end
 @implementation ClickButton
@@ -28,7 +29,8 @@ static int breathLevel(double elapsed,double period){
 #include "party.h"
 @interface Kitty : NSObject <NSApplicationDelegate,PetInput,NSMenuDelegate> {
  NSMenuItem *loginItem;
- BOOL pressed;
+ BOOL pressed,pawVisible;
+ NSButton *quitButton;
  Daily tap;
  NSPoint pressPoint,originPos;
  Swing swing;
@@ -170,8 +172,8 @@ static int breathLevel(double elapsed,double period){
  loadKit([NSBundle.mainBundle pathForResource:@"Golden" ofType:@"png"]);
  partyView=[[SharpView alloc]initWithFrame:guest.contentView.bounds];
  [guest.contentView addSubview:partyView];
- for(int i=0;i<3;i++){
-  NSButton *btn=[[ClickButton alloc]initWithFrame:NSMakeRect(15+34*i,0,28,28)];
+ for(int i=0;i<4;i++){
+  NSButton *btn=[[ClickButton alloc]initWithFrame:NSMakeRect(2+31*i,0,28,28)];
   btn.bordered=NO;btn.wantsLayer=YES;btn.hidden=YES;
   btn.layer.backgroundColor=[NSColor colorWithWhite:.12 alpha:.96].CGColor;
   btn.layer.cornerRadius=14;btn.layer.borderWidth=1;
@@ -183,10 +185,15 @@ static int breathLevel(double elapsed,double period){
    btn.image=[NSImage imageWithSystemSymbolName:@"pawprint.fill" accessibilityDescription:nil] ?: [NSImage imageWithSystemSymbolName:@"bolt.fill" accessibilityDescription:nil];
    [btn setAccessibilityLabel:@"选择动作"];
   }
-  else {
+  else if(i==2){
    cake=btn;btn.action=@selector(birthday:);
    btn.image=[NSImage imageWithSystemSymbolName:@"birthday.cake.fill" accessibilityDescription:nil] ?: [NSImage imageWithSystemSymbolName:@"gift.fill" accessibilityDescription:nil];
    [btn setAccessibilityLabel:@"播放生日场景"];
+  }
+  else {
+   quitButton=btn;btn.action=@selector(terminate:);btn.target=NSApp;
+   btn.image=[NSImage imageWithSystemSymbolName:@"xmark" accessibilityDescription:@"退出 EvE"];
+   btn.toolTip=@"退出 EvE";[btn setAccessibilityLabel:btn.toolTip];
   }
   [win.contentView addSubview:btn];
  }
@@ -246,12 +253,17 @@ static int breathLevel(double elapsed,double period){
   int px=(int)(loc.x*W/126.0),py=H-1-(int)((loc.y-20)*H/135.0);
   if(px>=0&&px<W&&py>=0&&py<H)overCat=rep.bitmapData[py*rep.bytesPerRow+4*px+3]>40;
  }
- BOOL onButton=!toggle.hidden&&(NSPointInRect(m,area)||NSPointInRect(loc,pawButton.frame)||NSPointInRect(loc,cake.frame));
- BOOL bridge=!toggle.hidden&&NSPointInRect(loc,NSMakeRect(15,25,96,14));
- if(overCat||onButton||bridge||(!toggle.hidden&&NSPointInRect(loc,NSMakeRect(15,0,96,28))))hoverUntil=time+.16;
+ BOOL onButton=!toggle.hidden&&(NSPointInRect(m,area)||NSPointInRect(loc,pawButton.frame)||NSPointInRect(loc,cake.frame)||NSPointInRect(loc,quitButton.frame));
+ BOOL bridge=!toggle.hidden&&NSPointInRect(loc,NSMakeRect(2,25,121,14));
+ if(overCat||onButton||bridge||(!toggle.hidden&&NSPointInRect(loc,NSMakeRect(2,0,121,28))))hoverUntil=time+.16;
  BOOL nearButton=state!=Held&&(actions.shown||time<hoverUntil);
- toggle.hidden=!nearButton;pawButton.hidden=!nearButton;cake.hidden=!nearButton;
+ toggle.hidden=!nearButton;pawButton.hidden=!nearButton;cake.hidden=quitButton.hidden=!nearButton;
  win.ignoresMouseEvents=!(pressed||onButton||(!together&&overCat));
+ BOOL pet=!together&&!actions.shown&&!onButton&&overCat&&state!=Held&&state!=Settling&&state!=Asleep&&
+          (pressed?tap==Rub:([self touchAt:loc]==Rub||state==Petting));
+ if(pet)[petCursor() set];
+ else if(pawVisible&&NSCursor.currentCursor==petCursor())[NSCursor.arrowCursor set];
+ pawVisible=pet;
  if(together){[self partyTick];return;}
  if(!preview){
   if(state==Asleep && moved && md<205)[self change:Waking];
