@@ -4,7 +4,7 @@ enum {WaveStart=146,WashStart=WaveStart+25,SleepStart=WashStart+24,GazeStart=Sle
 static void gaze(int index){
  int dx=index%7-3,dy=index/7-2;
  int shift=dx<=-2?-6:dx<=0?-3:0;
- int drop=dy>=2?1:0;
+ int drop=dy>0?dy:0;
  if(!shift&&!drop)return;
  static const int edge[2][9][2]={
   {{104,111},{99,111},{90,111},{90,111},{90,110},{90,110},{91,109},{93,109},{93,107}},

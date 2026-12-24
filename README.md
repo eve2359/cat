@@ -2,7 +2,7 @@
 
 一只住在 Mac 桌面上的像素猫，支持 macOS 12 及以上版本的 Apple 芯片和 Intel Mac。
 
-[下载 EvE-Mac.zip](https://github.com/eve2359/cat/raw/refs/heads/main/EvE-Mac.zip)
+[下载 EvE-Mac.zip · V12.5](https://github.com/eve2359/cat/raw/refs/heads/main/EvE-Mac.zip)
 
 ## 怎么打开和退出
 
@@ -11,7 +11,28 @@
 - **自动启动**　点击屏幕顶部的 🐾，勾选「登录时启动 EvE」，取消勾选即可关闭。
 - **退出**　鼠标移到猫身上，点击脚下最右侧的 **×**，也可以从菜单栏 🐾 选择「退出独立版 EvE」。
 
-EvE 使用本地临时签名，未经 Apple 公证，首次打开时 macOS 可能会提示无法验证开发者。
+### 如果看到 “EvE” Not Opened
+
+V12.5 使用本地临时签名，未经 Apple 公证。若提示 Apple 无法验证 EvE 是否含有恶意软件，请先点 **Done（完成）**。只有确认下载来源可信、文件未被修改，且愿意承担风险时，才按以下步骤为 EvE 单独放行。
+
+1. 尝试打开后的一小时内，进入 **系统设置 → 隐私与安全性**（System Settings → Privacy & Security）。
+2. 在「安全性」下找到 EvE，点击 **仍要打开（Open Anyway）**，按系统提示确认身份并打开。
+3. 以后可直接双击同一份 EvE。如果没有看到按钮，先重新双击一次应用，再回到设置查看。
+
+若系统提示应用「将损坏你的电脑」或「已损坏」，请停止打开。详见 [Apple 的安全说明](https://support.apple.com/zh-cn/102445) 和 [首次打开指南](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)。
+
+<details>
+<summary>核对 V12.5 下载包</summary>
+
+如果 ZIP 保存在「下载」文件夹，可在终端运行以下命令，将结果与下方的 SHA-256 比对。校验值一致仅说明文件与本次发布的 ZIP 一致。
+
+```sh
+shasum -a 256 ~/Downloads/EvE-Mac.zip
+```
+
+`e9dd862adcd08d1150acf4a0570b8a80055ba4cb4b65ecc770c4f9fcef040e11`
+
+</details>
 
 ## 和小猫玩
 
@@ -20,7 +41,7 @@ EvE 使用本地临时签名，未经 Apple 公证，首次打开时 macOS 可�
 | 看鼠标 | 移动鼠标，小猫会转头看向指针。 |
 | 摸头 | 指针移到脑袋上会变成粉色小爪子，轻点一下，小猫就会眯眼蹭蹭。 |
 | 甩尾 | 轻点尾巴，小猫会不耐烦地甩两下。 |
-| 拎起 | 按住猫身拖动，小猫会垂下四肢。 |
+| 拎起 | 按住猫身拖动，小猫会垂下四肢，跟着拖动的力度轻轻晃动。 |
 | 落地 | 松开鼠标，小猫会在新位置轻轻弹一下。 |
 | 跑动 | 点击脚下的 ▶，再点击桌面上的目的地，小猫就会跑过去。 |
 | 暂停 | 点击脚下的 ⏸，小猫就会停止跟随桌面点击。 |
@@ -53,7 +74,7 @@ EvE 使用本地临时签名，未经 Apple 公证，首次打开时 macOS 可�
 
 ![拎起动作](./daily.gif)
 
-![入睡动作](./sleep.gif)
+![入睡和起床动作](./sleep.gif)
 
 </details>
 

@@ -48,19 +48,19 @@ static void hangingPaw(int cx,int top,int s,BOOL back,double t,double bend){
  for(int r=0;r<n;r++){
   double f=smoothStep((r-3.)/(n-4));
   int dx=lround(f*(bend*(back?1:.64)+s*(back?1:-2)));
-  int dy=lround(f*(back?2:1)*s*sin(2.8*t+(back?0:.65)));
+  int dy=lround(f*(back?2:1)*s*bend/9.);
   for(int col=0;col<9;col++){
    char c=(back?rear:front)[r][s<0?col:8-col];
    int x=cx-13+3*col+dx,y=top+3*r+dy;
    tuft(x,y,c);
-   if(r+1<n&&dy<lround(smoothStep((r-2.)/(n-4))*(back?2:1)*s*sin(2.8*t+(back?0:.65))))tuft(x,y+1,c);
+   if(r+1<n&&dy<lround(smoothStep((r-2.)/(n-4))*(back?2:1)*s*bend/9.))tuft(x,y+1,c);
   }
  }
 }
 static void carried(double t,double drift){
  const int rise=-18;
- double bend=drift*8+2*sin(t*2.9);
- originalTail(.12*sin(2.6*t)+drift*.16,1,rise+3);
+ double bend=drift*9;
+ originalTail(.025*sin(2.6*t)+drift*.22,1,rise+3);
  for(int s=-1;s<=1;s+=2)hangingPaw(104+s*23,153+rise,s,YES,t,bend);
  // A continuous, tapered dark coat behind the front paws.
  for(int r=0;r<21;r++){

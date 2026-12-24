@@ -1,4 +1,5 @@
 #import "sprites.h"
+#include "swing.h"
 #import <ServiceManagement/ServiceManagement.h>
 #include "thumbs.h"
 @interface SharpView:NSImageView
@@ -31,17 +32,28 @@ static int breathLevel(double elapsed,double period){
  BOOL pressed,pawVisible;
  NSButton *quitButton;
  Daily tap;
- NSPoint pressPoint,lastDrag,originPos;
- double dragTime,drift,contactSide;
+ NSPoint pressPoint,originPos;
+ Swing swing;
+ double contactSide;
   NSButton *cake,*toggle,*pawButton; NSWindow *guest; BOOL together; double partyStart; NSInteger lastFrame; SharpView *partyView; NSPoint savedPos; NSWindow *win; NSImageView *view; NSTextField *zzz; NSStatusItem *status; NSMenuItem *pauseItem; NSPopover *actions; NSInteger choice;
  NSImage *frames[FrameCount][2]; NSPoint pos,prev; int dir,side; Mode state;
- NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; double speed, stride,aimX,aimY,yaw,pitch,gazeX,gazeY,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
+ NSImage *tracked; int lastKey; id clickMonitor; NSPoint target,slideFrom; BOOL braking,pending,longTrip; double halfWidth; Focus focus; Fold wakeStart; double wakeBreath,wakeTail; double speed, stride,hoverUntil,start,last,idleTime,delay; BOOL paused,preview,initial;
 }
 @end
 @implementation Kitty
 #include "input-methods.h"
 #include "login.h"
--(void)change:(Mode)m {state=m;start=now();if(m==Idle){idleTime=start;preview=NO;}}
+-(void)change:(Mode)m {
+ double stamp=now(),age=stamp-start;
+ if(m==Waking){
+  wakeStart=state==Settling?sleepFold(age):(Fold){6,0,0};
+  wakeBreath=state==Asleep?breathLevel(age,4):0;
+  wakeTail=state==Asleep?breathLevel(age-.28,4):0;
+ }
+ if(m==Settling||m==Waking)lastKey=-1;
+ if(m==Idle){idleTime=stamp;preview=NO;}
+ state=m;start=stamp;
+}
 -(void)placeGuest {
  NSRect f=(win.screen?:NSScreen.mainScreen).visibleFrame;
  NSPoint origin=NSMakePoint(round(limit(savedPos.x-110,NSMinX(f),NSMaxX(f)-440)),round(limit(savedPos.y-96,NSMinY(f),NSMaxY(f)-260)));
@@ -293,19 +305,37 @@ static int breathLevel(double elapsed,double period){
   if(p->frame<0)[self change:Idle];else k=p->frame;
  }
  if(state==Running){k=25+((int)stride%8);}
- else if(state==Stopping||state==Settling||state==Waking){
-  const Step *p=state==Stopping?(braking?brakeRun:stopRun):state==Settling?nap:rise;
-  double ms=elapsed*1000/(state==Settling?1.36:1.0);while(p->frame>=0&&ms>=p->ms){ms-=p->ms;p++;}
+ else if(state==Settling){
+  if(elapsed>=settleTime){[self change:Asleep];preview=NO;k=SleepStart;}
+ }else if(state==Waking){
+  if(elapsed>=wakeTime){
+   [self change:Idle];elapsed=0;focus=(Focus){.yaw=1,.eyeX=1};
+  }
+ }else if(state==Stopping){
+  const Step *p=braking?brakeRun:stopRun;
+  double ms=elapsed*1000;while(p->frame>=0&&ms>=p->ms){ms-=p->ms;p++;}
   if(p->frame>=0)k=p->frame;
-  else if(state==Settling){[self change:Asleep];preview=NO;k=15;}
   else {braking=NO;[self change:Idle];}
  }else if(state==Asleep){
   k=SleepStart+5*breathLevel(elapsed,4)+breathLevel(elapsed-.28,4);double u=fmod(elapsed,2.8)/2.8;zzz.hidden=NO;zzz.alphaValue=sin(M_PI*u);[zzz setFrameOrigin:NSMakePoint(dir>0?91:12,98+26*u)];
  }
  if(state==Idle && k==7){int phase=(int)(MAX(0,elapsed)*12)%60;if(phase>=54)k=33+phase-54;}
  double untilNap=delay-(time-idleTime);
- if(state==Held){
-  [self showDaily:Carry elapsed:elapsed side:drift*exp(-7*MAX(0,time-dragTime))];
+ if(state==Settling||state==Waking){
+  int key=(state==Waking?-12000000:-10000000)-(int)(MAX(0,elapsed)*45);
+  if(key!=lastKey){
+   NSBitmapImageRep *rep=state==Waking?wakeFrame(elapsed,dir<0,wakeStart,wakeBreath,wakeTail):settleFrame(elapsed,dir<0);
+   rep.size=NSMakeSize(112,120);
+   tracked=[[NSImage alloc]initWithSize:rep.size];[tracked addRepresentation:rep];
+   view.image=tracked;lastKey=key;
+  }
+  headLeft=NO;focus=(Focus){0};
+ }else if(state==Held){
+  advanceSwing(&swing,pos,dir,dt);
+  NSBitmapImageRep *rep=swingFrame(elapsed,swing,dir<0);
+  rep.size=NSMakeSize(112,120);
+  NSImage *im=[[NSImage alloc]initWithSize:rep.size];
+  [im addRepresentation:rep];view.image=im;
  }else if(state==LandingPose||state==Petting||state==Flicking){
   double lean=state==Petting?limit(((m.x-pos.x)*dir-8)/15.,-1,1):contactSide;
   if(fabs(lean)<.22)lean=contactSide*.22;
@@ -314,29 +344,19 @@ static int breathLevel(double elapsed,double period){
   [self showDaily:Peek elapsed:peekTime-untilNap side:0];
  }else if(state==Idle){
   double ex=(m.x-pos.x)*dir-8,ey=pos.y+6-m.y;
-  if(hypot(ex-aimX,ey-aimY)>24){aimX=ex;aimY=ey;}
-  ex=aimX;ey=aimY;
-  double gain=1-exp(-dt*6), turn=1-exp(-dt*3.1);
-  yaw+=(6*tanh(ex/145)-yaw)*turn;
-  pitch+=(5*tanh(ey/160)-pitch)*turn;
-  if(yaw< -2.6)headLeft=YES;else if(yaw>2.6)headLeft=NO;
-  headX=lround(yaw);headY=lround(pitch)*(headLeft?-1:1);
-  gazeX+=(3*tanh(ex/125)-gazeX)*gain;
-  gazeY+=(2*tanh(ey/125)-gazeY)*gain;
-  int idx=7*(2+(int)round(gazeY))+3+(headLeft?-1:1)*(int)round(gazeX);
+  followPointer(&focus,ex,ey,dt);
   blinkFrame=(k==35||k==36)?2:0;
   chestLift=breathLevel(elapsed,3);
-  int key=((((((headX+6)*11+headY+5)*2+headLeft)*3+blinkFrame)*35+idx)*2+(dir<0));
   tailPhase=breathLevel(elapsed-.22,3);
-  key=(key*5+chestLift)*5+tailPhase;
+  int key=focusKey(focus,blinkFrame,dir<0,chestLift,tailPhase);
   if(!tracked || key!=lastKey){
-   NSBitmapImageRep *rep=sprite(GazeStart+idx,dir<0);rep.size=NSMakeSize(112,120);
+   NSBitmapImageRep *rep=lookingFrame(focus,dir<0);rep.size=NSMakeSize(112,120);
    tracked=[[NSImage alloc]initWithSize:rep.size];[tracked addRepresentation:rep];lastKey=key;
   }
   if(view.image!=tracked)view.image=tracked;
  }else{
   if(view.image!=frames[k][dir<0])view.image=frames[k][dir<0];
-  headLeft=NO;aimX=aimY=yaw=pitch=gazeX=gazeY=0;
+  headLeft=NO;focus=(Focus){0};
  }
  NSPoint at=NSMakePoint(round(pos.x)-63,round(pos.y)-87);
  if(!NSEqualPoints(at,win.frame.origin)){[win setFrameOrigin:at];}

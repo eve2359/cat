@@ -1,8 +1,13 @@
 #define main renderPreview
 #include "preview.m"
 #undef main
+#include "swing.h"
+#include "swing-tests.h"
+#include "tracking-tests.h"
 int main(void){@autoreleasepool{
  loadSprites(@"EvE.png");loadKit(@"Golden.png");
+ verifySwing();
+ verifyTracking();
  int lastShock=0,firstLaugh=999;
  for(int i=440;i<=780;i++){
   double t=i*.01;
