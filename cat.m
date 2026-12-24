@@ -271,7 +271,7 @@ static int breathLevel(double elapsed,double period){
   }
  }
  int k=7;double elapsed=time-start;zzz.hidden=YES;
- if((state==LandingPose&&elapsed>=.53)||(state==Petting&&elapsed>=1.31)||(state==Flicking&&elapsed>=1.08)){
+ if((state==LandingPose&&elapsed>=landTime)||(state==Petting&&elapsed>=rubTime)||(state==Flicking&&elapsed>=swishTime)){
   [self change:Idle];elapsed=0;
  }
  if(state==Showcase){
@@ -283,7 +283,7 @@ static int breathLevel(double elapsed,double period){
  if(state==Running){k=25+((int)stride%8);}
  else if(state==Stopping||state==Settling||state==Waking){
   const Step *p=state==Stopping?(braking?brakeRun:stopRun):state==Settling?nap:rise;
-  double ms=elapsed*1000;while(p->frame>=0&&ms>=p->ms){ms-=p->ms;p++;}
+  double ms=elapsed*1000/(state==Settling?1.36:1.0);while(p->frame>=0&&ms>=p->ms){ms-=p->ms;p++;}
   if(p->frame>=0)k=p->frame;
   else if(state==Settling){[self change:Asleep];preview=NO;k=15;}
   else {braking=NO;[self change:Idle];}
@@ -298,9 +298,8 @@ static int breathLevel(double elapsed,double period){
   double lean=state==Petting?limit(((m.x-pos.x)*dir-8)/15.,-1,1):contactSide;
   if(fabs(lean)<.22)lean=contactSide*.22;
   [self showDaily:state==LandingPose?Land:state==Petting?Rub:Swish elapsed:elapsed side:lean];
- }else if(state==Idle&&untilNap<=3.4&&untilNap>0){
-  if(untilNap>1.8)[self showDaily:Peek elapsed:3.4-untilNap side:0];
-  else [self showDaily:Yawn elapsed:1.8-untilNap side:0];
+ }else if(state==Idle&&untilNap<=peekTime&&untilNap>0){
+  [self showDaily:Peek elapsed:peekTime-untilNap side:0];
  }else if(state==Idle){
   double ex=(m.x-pos.x)*dir-8,ey=pos.y+6-m.y;
   if(hypot(ex-aimX,ey-aimY)>24){aimX=ex;aimY=ey;}

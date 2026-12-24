@@ -33,7 +33,7 @@
    }
    [win sendEvent:CLICK_EVENT(NSEventTypeLeftMouseUp,[win convertPointFromScreen:fake])];
    assert(!pressed && state==(i==0?Petting:i==1?Flicking:LandingPose));
-   for(int j=0;j<38;j++){clockTime+=.04;[self tick];}
+   for(int j=0;j<85;j++){clockTime+=.04;[self tick];}
    assert(state==Idle && paused);
    pos=home;[self tick];
   }
@@ -43,6 +43,6 @@
  assert(state==Idle&&lastKey< -1);int peekKey=lastKey;
  clockTime+=2;[self tick];assert(state==Idle&&lastKey< -1&&lastKey!=peekKey);
  clockTime+=1;[self tick];assert(state==Settling);
- clockTime+=5;[self tick];assert(state==Asleep);
+ clockTime+=7;[self tick];assert(state==Asleep);
  delay=180;[self change:Idle];clockTime+=.04;[self tick];
- fprintf(stderr,"PASS head, tail, drag, landing, both directions, idle peek/yawn/nap\n");
+ fprintf(stderr,"PASS head, tail, drag, landing, both directions, idle peek/nap\n");

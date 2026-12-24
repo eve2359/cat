@@ -19,7 +19,7 @@
  if(state!=Held){preview=NO;[self change:Held];}
  double time=now(),dt=MAX(.008,time-dragTime);
  double velocity=(m.x-lastDrag.x)/dt;
- drift=.64*drift-.36*dir*tanh(velocity/520.);
+ drift=.78*drift-.22*dir*tanh(velocity/520.);
  lastDrag=m;dragTime=time;
  NSScreen *screen=win.screen?:NSScreen.mainScreen;
  for(NSScreen *s in NSScreen.screens)if(NSPointInRect(m,s.frame))screen=s;
