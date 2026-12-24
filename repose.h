@@ -9,15 +9,16 @@ static void napPixel(int x,int y,char c){
            c=='p'?0xceb7bf:c=='s'?0xe6d2d2:0xf9e9e3;
  block(x,y,color);
 }
-static void toe(int x,int y){
+static void toeRows(int x,int y,int first){
  static const char *rows[]={"..####..",".#swww#.","#swwwww#","#pwwwww#","#pswpws#",".#pppp#.","..####.."};
- for(int j=0;j<7;j++)for(int i=0;i<8;i++)napPixel(x-12+i*3,y-9+j*3,rows[j][i]);
+ for(int j=first;j<7;j++)for(int i=0;i<8;i++)napPixel(x-12+i*3,y-9+j*3,rows[j][i]);
 }
-static void foldedPose(double n,double tuck,double curve,double lift,double curlLift,BOOL waking){
+static void toe(int x,int y){toeRows(x,y,0);}
+static void foldedPose(double n,double tuck,double curve,double lift,double curlLift,BOOL backOnly){
  double fold=n/6,open=1-fold;
  int hx=lround(5*n-tuck),hy=lround(10*n-lift*.38);
  double q=MIN(1.,MAX(0.,(.54-fold)/.39));
- double align=waking?q*q*(3-2*q):0;
+ double align=backOnly?q*q*(3-2*q):0;
  int rear=lround(77-24*fold+9*align);
  // Use the original hooked tail so its white marking and the dark edge
  // stay intact even when the tip moves independently of the back.
@@ -61,6 +62,7 @@ static void foldedPose(double n,double tuck,double curve,double lift,double curl
    if(j<21&&lround((16*open-lift)*(20-j)/21.)>row-132-3*j)napPixel(x,row+1,c);
   }
  }
+ if(backOnly)return;
  // Fold each foreleg under the chin. Narrow the dark sleeve towards the sock.
  for(int p=1;p>=0;p--){
   int x=lround(104+19*fold+(18+9*fold)*p-tuck/3);
@@ -99,7 +101,7 @@ static void foldedPose(double n,double tuck,double curve,double lift,double curl
    double phase[]={.09,.145,.20,.175};
    int joint[]={120,141,158,152};
    if(fold>phase[region]||y<joint[region])continue;
-   int slide=waking?0:round(fold*(region==0?-32:region==1?-14:region==2?11:16));
+   int slide=round(fold*(region==0?-32:region==1?-14:region==2?11:16));
    stage[22+y][16+x]=atlas[y][384+x-slide];
   }
  }
